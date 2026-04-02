@@ -1,0 +1,162 @@
+---
+title: "Society Management"
+description: "Manage your profile, view and export society member lists, and manage department membership through Manage Society and Manage Team."
+---
+
+The GFG BVCOE platform provides tools for members to manage their own profiles and for society-level roles to oversee the full member roster across all departments.
+
+---
+
+## My Profile (`/profile`)
+
+Every logged-in member has a profile page at `/profile`. Here you can view and edit your personal details, upload a display picture, update social links, and change your password.
+
+### Viewing your profile
+
+Your profile page shows:
+
+- **Display picture** — your avatar (auto-fetched during signup from predefined data; can be updated at any time)
+- **Role & details** panel — your branch, year, position, and any additional roles (p0, p1, p2 fields from your predefined profile)
+- **Timeline** — a vertical list of year-labelled role and project entries from your profile history
+- **Profile completion bar** — a progress percentage showing how many optional fields you have filled in
+
+### Editing your profile
+
+The editable fields depend on your role:
+
+**All members** can edit:
+- First name, last name
+- Gender, date of birth
+- About (bio text)
+- Contact number
+- Social links: Instagram, LinkedIn, GitHub
+
+**Students** (non-Faculty Incharge) can additionally edit:
+- Year of study (e.g. "2nd year")
+- Section (e.g. "CSE-4")
+- Non-tech society membership (e.g. "Music club, Dance")
+
+**Faculty Incharge** can additionally edit:
+- Position (e.g. "Professor, HOD")
+
+After making changes, click **Save changes**. Each social link field has a quick-open button next to it to verify the URL is correct before saving.
+
+### Uploading a display picture
+
+<Steps>
+  <Step title="Choose a file">
+    Click the file picker under your current avatar and select an image file (JPG, PNG, etc.).
+  </Step>
+  <Step title="Preview">
+    A preview of the selected image appears immediately below your current avatar.
+  </Step>
+  <Step title="Save">
+    Click **Save picture**. The image is uploaded to Cloudinary and your profile is updated. The new picture is reflected across the site immediately.
+  </Step>
+</Steps>
+
+### Changing your password
+
+Scroll to the **Change password** section and fill in your current password, new password, and confirmation. The new password must be at least 6 characters. Click **Update password**.
+
+---
+
+## Manage Society (`/manage-society`)
+
+The **Manage Society** page is available to members with society-level roles (Faculty Incharge, Chairperson, Vice-Chairperson, and department heads as configured). It provides an overview of the entire society with department-wise breakdowns.
+
+### Viewing all members
+
+The main page lists every department as a row. Each row shows the department name and member count. Click any row to drill into that department's full member list (the same view as Manage Team).
+
+A **Show all users** button (the list icon next to the search bar) opens a modal showing every person in the society — registered users, predefined-only (not yet registered) members, and manually added team members — all in a single scrollable list.
+
+Members in the all-people list are tagged by status:
+- Registered users show their position or account type (e.g. "Technical Lead")
+- Unregistered predefined profiles are tagged **Unregistered** in red
+- Manually added team members show their position or department
+
+Clicking a person in the list opens a detail modal with their full profile information.
+
+### Sending a signup invite
+
+For members who appear as **Unregistered**, you can send them a signup invite email directly from the all-people modal. Click the mail icon next to their name. An invitation email is sent to their address prompting them to complete registration.
+
+### Exporting society data as PDF or Excel
+
+<Steps>
+  <Step title="Open the print modal">
+    Click **Print whole list (all departments)** at the top of the Manage Society page. A modal opens.
+  </Step>
+  <Step title="Select columns to include">
+    The available export columns are: Name, Year, Branch, Section, Email, Contact, Non-tech society. Check or uncheck columns as needed. Use **Select all** or **Deselect all** for bulk selection.
+  </Step>
+  <Step title="Choose export format">
+    Click **Generate & Download PDF** to download a formatted PDF, or **Generate & Download Excel** to download an `.xlsx` file. Both include all departments as separate sections.
+  </Step>
+</Steps>
+
+To export a **single department**, click the PDF icon on the right side of any department row. A PDF for that department is downloaded immediately using the default column set.
+
+---
+
+## Manage Team (`/manage-team` or via Manage Society drill-in)
+
+The **Manage Team** page shows the detailed roster for a single department. Society roles access it by clicking a department in Manage Society; department members access it directly at `/manage-team` for their own department.
+
+### Reading the member table
+
+The table lists every person in the department with the following columns: Name, Year, Branch, Section, Email, Contact, Photo, Non-tech society.
+
+Rows come from two sources:
+- **Roster entries** (from signup configuration): people whose emails are on the allowed list. Registered users show their live profile data; unregistered entries show predefined profile data and are tagged "Not registered yet".
+- **Manually added team members**: additional people added outside the signup flow. These are tagged "Team member".
+
+### Adding members
+
+Click **Add team** to open the add menu, which has three options:
+
+**Add manually** — opens a form to enter all member details (name, year, branch, section, email, contact, non-tech society, and photo). Photos can be uploaded directly (max 5 MB, auto-compressed, with a crop tool) or provided as a Cloudinary/Drive link.
+
+**Upload Excel** — upload an `.xlsx` file following the template format. Click **Download template** to get the template first.
+
+**Add by invite link** — generates a time-limited invite link that a prospective member can use to add themselves to the department roster.
+
+### Team invite links
+
+<Steps>
+  <Step title="Open the invite link panel">
+    Click **Add team → Add by invite link**. The invite link panel opens. If a previously generated unexpired link is saved in local storage, it is shown immediately.
+  </Step>
+  <Step title="Generate a new link">
+    Click **Generate link** (or the equivalent button in the panel). A new invite link is created, valid for **12 hours**.
+  </Step>
+  <Step title="Share the link">
+    Click **Copy link** to copy the URL to the clipboard. The link points to `/join-team/:token`. Anyone who opens the link can submit their details to join the department.
+  </Step>
+  <Step title="Suspend the link (optional)">
+    If you want to revoke the link before it expires, click **Suspend link**. It immediately stops working.
+  </Step>
+</Steps>
+
+### Editing and removing team members
+
+For manually added team members, each row has an **Edit** button (pencil icon) and a **Delete** button (trash icon). Roster entries (registered or predefined) cannot be edited or deleted from this table — they are managed through the signup configuration.
+
+Clicking **Delete** shows an inline confirmation ("Remove? Yes / No") before the member is removed.
+
+### Exporting department data as PDF or Excel
+
+<Steps>
+  <Step title="Open the export modal">
+    Click **Print / Export list** at the top-right of the Manage Team page.
+  </Step>
+  <Step title="Select columns to include">
+    Choose from: Name, Year, Branch, Section, Email, Contact, Non-tech society. Photo is excluded from exports.
+  </Step>
+  <Step title="Choose export format">
+    Click **Generate & Download PDF** or **Generate & Download Excel**. A full-screen animation overlay appears during PDF generation with a progress bar to indicate the process is running.
+  </Step>
+</Steps>
+
+The exported file is named `GFG BVCOE - [Department] - Member List` in both formats.

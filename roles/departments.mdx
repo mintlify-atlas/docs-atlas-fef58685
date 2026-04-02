@@ -1,0 +1,116 @@
+---
+title: "Department Roles"
+description: "What members of each department can do in the GFG BVCOE dashboard, and how the Faculty Incharge configures their access."
+---
+
+Department members are all accounts whose `accountType` is one of the non-leadership departments. By default they have a limited set of capabilities, and additional permissions must be explicitly granted by the Faculty Incharge, Chairperson, or Vice-Chairperson.
+
+## Default access for all department members
+
+Every department member, regardless of which department they belong to, can:
+
+- **My Profile** — view and update their personal profile information.
+- **Manage Your Society** — view the society section relevant to their department.
+
+No department member has access to the Faculty Dashboard, signup configuration, or another member's activity logs unless their `accountType` is elevated to a society role.
+
+<Note>
+  If you log in and see fewer menu items than you expect, your department may not have been granted access to certain features yet. Ask the Faculty Incharge, Chairperson, or Vice-Chairperson to review your permissions.
+</Note>
+
+---
+
+## How to check your permissions
+
+<Steps>
+  <Step title="Log in to your account">
+    Go to [gfg-bvcoe.com](https://www.gfg-bvcoe.com) and sign in. The sidebar navigation will show only the sections your account type is permitted to access.
+  </Step>
+  <Step title="Look for the Event Upload section">
+    If you have been granted event upload access, you will see an **Upload Event** or event management option in the sidebar. If that option is absent, you do not currently have event upload permission.
+  </Step>
+  <Step title="Look for Force Delete in the event management area">
+    If you have force-delete access, a **Force Delete** button will appear on event entries in addition to the standard soft-delete option.
+  </Step>
+  <Step title="Contact leadership if access is missing">
+    If you believe you should have a permission that is not showing, contact the Faculty Incharge, Chairperson, or Vice-Chairperson. They can add your department to the relevant allow-list immediately.
+  </Step>
+</Steps>
+
+---
+
+## Department-by-department capabilities
+
+<AccordionGroup>
+  <Accordion title="Event Management">
+    The Event Management department is one of the **core event upload roles** — it is always allowed to access `/uploadevent` without any additional configuration. This means Event Management members can:
+
+    - Upload upcoming events (title, date, time, location, description, target audience, poster image, FAQs, external links)
+    - Upload post-event details with gallery images and videos
+    - Edit any field of an existing event, add or replace media, reorder gallery images
+    - Soft-delete events (event disappears from the public site immediately; recoverable for 10 days)
+    - Add and edit FAQ entries that appear on the Homepage and Events page
+    - Generate a public upload link (valid 12 hours) and suspend it when no longer needed
+
+    Event Management can also **manage the event upload allow-list**: they can add or remove other departments from the list of roles permitted to reach the event upload area.
+
+    <Warning>
+      Force delete is **not** granted to Event Management by default. Leadership must explicitly add the Event Management department to the force-delete allow-list if this capability is needed.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Technical">
+    Technical department members have the default access set: My Profile and the society section. They do not have event upload or force-delete access unless the Faculty Incharge or leadership explicitly adds the Technical department to those allow-lists.
+
+    If granted dashboard access by leadership, Technical members will see the Technical Dashboard in their sidebar, but the dashboard does not expose extra features beyond what is described above until further configuration is applied via the **Departments allowed** panel.
+  </Accordion>
+
+  <Accordion title="Design">
+    Design department members have default access only (My Profile, society section). Because Design often collaborates on event-related visuals, the Faculty Incharge may grant the Design department event upload access so they can attach imagery directly to events.
+
+    To check whether your department has been added, look for the event upload option in your sidebar after logging in.
+  </Accordion>
+
+  <Accordion title="Content and Documentation">
+    Content and Documentation members have default access. This department is commonly granted event upload access so that content writers can upload event descriptions and post-event write-ups. Confirm with leadership whether this permission has been enabled for your department.
+  </Accordion>
+
+  <Accordion title="Photography and Videography">
+    Photography and Videography members have default access. This department is frequently given event upload access so photographers and videographers can upload gallery media directly to events without going through another department. Check your sidebar for the Upload Event option.
+  </Accordion>
+
+  <Accordion title="Social Media and Promotion">
+    Social Media and Promotion members have default access. Event upload access may be granted so they can upload promotional content and upcoming event details. Confirm with the Faculty Incharge or Chairperson.
+  </Accordion>
+
+  <Accordion title="Public Relation and Outreach">
+    Public Relation and Outreach members have default access. Event upload access can be granted by leadership if this department is responsible for publishing event information.
+  </Accordion>
+
+  <Accordion title="Sponsorship and Marketing">
+    Sponsorship and Marketing members have default access. No specialized dashboard features are assigned to this department by default. Contact leadership to request access if your role requires event management capabilities.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Permission types explained
+
+<CardGroup cols={2}>
+  <Card title="Event upload access" icon="upload">
+    Grants access to the `/uploadevent` route and event management dashboard. Allows the member to create, edit, and soft-delete events. Faculty Incharge, Chairperson, Vice-Chairperson, and Event Management are always in this list. Other departments can be added or removed by any of those four roles.
+  </Card>
+  <Card title="Force delete access" icon="triangle-exclamation">
+    Allows permanent, immediate deletion of events with no 10-day recovery window. Faculty Incharge, Chairperson, and Vice-Chairperson are always in this list. Any other department must be explicitly added by one of those three roles.
+  </Card>
+  <Card title="Department dashboard access" icon="table-columns">
+    Controls which departments can see a specific department's dashboard section in the sidebar. Society roles and the department itself are always allowed. Additional departments can be added by any society role or by the owning department itself.
+  </Card>
+  <Card title="Signup allow-list" icon="envelope-circle-check">
+    Determines which email addresses can register under a given department. Only the Faculty Incharge, Chairperson, and Vice-Chairperson can modify this list.
+  </Card>
+</CardGroup>
+
+<Tip>
+  Permissions are enforced server-side on every request. Adding a department to an allow-list takes effect immediately — there is no cache to clear or server restart required.
+</Tip>

@@ -1,0 +1,172 @@
+---
+title: "Tech Stack"
+description: "A detailed breakdown of every technology used in the GFG BVCOE project — frontend, backend, and infrastructure."
+---
+
+## Overview
+
+The GFG BVCOE website is a full-stack, production-grade application. The frontend is a React 19 single-page application bundled by Vite and deployed to Vercel. The backend is a Node.js + Express 5 API server hosted on Render, connected to MongoDB Atlas. Real-time features are powered by Socket.IO running across both layers.
+
+---
+
+## Frontend
+
+<CardGroup cols={2}>
+  <Card title="React 19 + Vite 7" icon="react">
+    **Packages:** `react ^19.1.1`, `react-dom ^19.1.1`, `vite ^7.1.3`, `@vitejs/plugin-react ^4.7.0`
+
+    React 19 is the rendering layer for all UI. Vite handles bundling, hot module replacement, and the dev server (port `5173`). The `@` path alias resolves to `./src`, keeping imports clean across the large `src/pages/` and `src/components/` trees.
+  </Card>
+
+  <Card title="React Router v7" icon="route">
+    **Package:** `react-router-dom ^7.8.0`
+
+    Client-side routing across 25+ page components including `Home`, `Events`, `Login`, `Signup`, `Profile`, `Dashboard`, `ManageSociety`, `Leaderboard`, and more. Route guards enforce role-based access control on dashboard pages.
+  </Card>
+
+  <Card title="Tailwind CSS v3" icon="paintbrush">
+    **Packages:** `tailwindcss ^3.4.17`, `tailwindcss-animate ^1.0.7`, `autoprefixer ^10.4.21`
+
+    Utility-first styling with a heavily extended theme: custom font families (`Montserrat`, `Nunito`, `Audiowide`, `Changa`), a `richblack` colour scale, and custom keyframe animations (`fadeIn`, `shimmer`, `wave-bars`, `pulse-dot`). Dark mode is toggled via the `class` strategy.
+  </Card>
+
+  <Card title="shadcn/ui (Radix UI)" icon="component">
+    **Packages:** `@radix-ui/react-slot ^1.2.4`, `class-variance-authority ^0.7.1`, `clsx ^2.1.1`, `tailwind-merge ^3.4.1`
+
+    Accessible, unstyled Radix primitives are composed with `class-variance-authority` to build variant-aware components. The `cn()` helper merges Tailwind classes safely, resolving conflicts with `tailwind-merge`.
+  </Card>
+
+  <Card title="GSAP" icon="wand-magic-sparkles">
+    **Package:** `@gsap/react ^2.1.2`
+
+    Used for complex timeline-based animations defined under `src/animations/`. GSAP's React integration (`useGSAP`) ensures animations are properly registered and cleaned up with component lifecycles.
+  </Card>
+
+  <Card title="Framer Motion" icon="film">
+    **Packages:** `framer-motion ^12.34.3`, `motion ^12.38.0`
+
+    Declarative animations for component enter/exit transitions, page transitions, and interactive gesture responses. Used alongside GSAP — GSAP handles scroll-driven and timeline sequences, Framer Motion handles React state-driven transitions.
+  </Card>
+
+  <Card title="Lenis (Smooth Scrolling)" icon="scroll">
+    **Package:** `lenis ^1.3.8`
+
+    Lenis replaces native browser scroll with a smooth, lerp-based scroll experience. Integrated at the root level so all GSAP ScrollTrigger animations synchronise with Lenis's virtual scroll position.
+  </Card>
+
+  <Card title="Redux Toolkit + Redux Persist" icon="database">
+    **Packages:** `@reduxjs/toolkit ^2.11.2`, `react-redux ^9.2.0`, `redux-persist ^6.0.0`
+
+    Global state is managed with Redux Toolkit slices (found in `src/redux/slices/`). Redux Persist rehydrates the store from `localStorage` on page load, keeping authenticated user sessions and preferences intact across refreshes.
+  </Card>
+
+  <Card title="Socket.IO Client" icon="plug">
+    **Package:** `socket.io-client ^4.8.3`
+
+    Connects to the Socket.IO server for real-time features, including the OTP auto-fill polling mechanism: the backend polls for OTP confirmation every second and pushes the result to the open signup tab over a socket connection.
+  </Card>
+
+  <Card title="lucide-react + react-icons" icon="icons">
+    **Packages:** `lucide-react ^0.564.0`, `react-icons ^5.6.0`, `react-feather ^2.0.10`, `@meysam213/iconsax-react ^1.0.4`
+
+    Multiple icon libraries are used across the UI. `lucide-react` is the primary choice for UI chrome; `react-icons` and `react-feather` cover additional icon sets; `iconsax-react` provides stylised icons used in dashboard components.
+  </Card>
+
+  <Card title="Image Utilities" icon="image">
+    **Packages:** `browser-image-compression ^2.0.2`, `blueimp-load-image ^5.16.0`, `react-image-crop ^11.0.10`
+
+    Images are compressed client-side before upload to reduce Cloudinary storage costs. `react-image-crop` provides the interactive crop UI on profile photo and event image uploads. `blueimp-load-image` handles EXIF orientation correction.
+  </Card>
+
+  <Card title="Export & Data Utilities" icon="file-export">
+    **Packages:** `jspdf ^4.1.0`, `jspdf-autotable ^5.0.7`, `xlsx ^0.18.5`, `date-fns ^4.1.0`, `qrcode.react ^4.2.0`
+
+    The Faculty Incharge dashboard exports society member data as **PDF** (via jsPDF + autotable) or **Excel** (via xlsx). `date-fns` handles event date formatting and automation logic. `qrcode.react` generates QR codes for public event upload links.
+  </Card>
+</CardGroup>
+
+---
+
+## Backend
+
+<CardGroup cols={2}>
+  <Card title="Node.js + Express v5" icon="server">
+    **Package:** `express ^5.2.1`
+
+    The API server lives in `server/index.js` and uses Express 5, which adds native async error handling. `express-fileupload` handles multipart form data for image uploads. `cookie-parser` manages HTTP-only cookies for JWT refresh tokens.
+  </Card>
+
+  <Card title="MongoDB + Mongoose" icon="leaf">
+    **Package:** `mongoose ^8.23.0`
+
+    MongoDB Atlas is the primary data store. Mongoose schemas model users, events, roles, allowed email lists, and activity logs. The schema design supports soft deletion (events persist for 10 days after deletion before permanent removal) and pre-generated profile mappings for auto-fill on signup.
+  </Card>
+
+  <Card title="Socket.IO Server" icon="bolt">
+    **Package:** `socket.io ^4.8.3`
+
+    The server-side Socket.IO instance manages real-time communication for the OTP auto-fill feature. When a user confirms their OTP via the email link, the backend pushes a socket event to the client's open signup tab, filling in the code automatically.
+  </Card>
+
+  <Card title="JWT Authentication" icon="lock">
+    **Package:** `jsonwebtoken ^9.0.3`, `bcrypt ^6.0.0`
+
+    JWTs are issued on login and validated by route middleware to enforce role-based access control. `bcrypt` hashes passwords before storage. Signup is restricted to email addresses pre-approved by the Faculty Incharge, enforced at the API level.
+  </Card>
+
+  <Card title="Brevo (Email & OTP)" icon="envelope">
+    **Package:** `nodemailer ^8.0.1`, `otp-generator ^4.0.1`
+
+    OTPs for email verification are generated with `otp-generator` and delivered via Brevo's SMTP relay through `nodemailer`. Each OTP email includes an auto-fill link that, when clicked, signals the backend to push the OTP back to the signup page over a socket.
+  </Card>
+
+  <Card title="Cloudinary (Image Storage)" icon="cloud">
+    **Package:** `cloudinary ^2.9.0`
+
+    All user profile photos and event images are stored in Cloudinary. The backend calls Cloudinary's deletion API automatically when a user or event is deleted, ensuring no orphaned media remains. This keeps storage usage minimal and predictable.
+  </Card>
+
+  <Card title="AI Integrations" icon="brain">
+    **Packages:** `@google/generative-ai ^0.24.1`, `groq-sdk ^1.1.2`
+
+    Google Generative AI (Gemini) and Groq SDK are available server-side for AI-assisted features. `cheerio ^1.0.0` enables server-side HTML parsing for web scraping utilities, and `playwright ^1.58.2` supports headless browser automation tasks.
+  </Card>
+
+  <Card title="Utilities" icon="wrench">
+    **Packages:** `axios ^1.13.6`, `cors ^2.8.5`, `dotenv ^16.6.1`, `xlsx ^0.18.5`
+
+    `axios` is used for server-to-server HTTP calls (e.g. keep-alive pings, external API requests). `cors` is configured to allow requests from the Vercel frontend domain. `dotenv` loads environment variables for MongoDB URI, JWT secret, Cloudinary keys, and Brevo credentials.
+  </Card>
+</CardGroup>
+
+---
+
+## Infrastructure
+
+<CardGroup cols={2}>
+  <Card title="Vercel (Frontend Deployment)" icon="triangle">
+    The Vite production build (`npm run build` → `dist/`) is deployed to Vercel. The `vite.config.js` sets `base: "/"` for correct asset path resolution. The live site is available at [gfg-bvcoe.com](https://www.gfg-bvcoe.com).
+  </Card>
+
+  <Card title="Render (Backend Deployment)" icon="layers">
+    The Express server is hosted on Render's free tier at `https://gfgxbvcoe.onrender.com`. Free-tier Render instances spin down after inactivity, which is mitigated by the GitHub Actions keep-alive workflow.
+  </Card>
+
+  <Card title="MongoDB Atlas" icon="database">
+    All production data lives in a MongoDB Atlas cluster. The Mongoose connection string is supplied via the `MONGODB_URI` environment variable on Render. Atlas handles backups, connection pooling, and scaling.
+  </Card>
+
+  <Card title="GitHub Actions (Keep-Alive)" icon="gear">
+    `.github/workflows/keep-alive.yml` runs a scheduled cron job **every 10 minutes** that pings the Render backend health endpoint:
+
+    ```yaml
+    - cron: '*/10 * * * *'
+    ```
+
+    This prevents the free-tier Render instance from sleeping, ensuring the backend is immediately responsive when users visit the site. The workflow can also be triggered manually via `workflow_dispatch`.
+  </Card>
+</CardGroup>
+
+<Note>
+  The TypeScript compiler (`typescript ^5.9.3`) and type definitions (`@types/react`, `@types/react-dom`) are installed as dev dependencies, providing type checking and IDE IntelliSense even though the majority of source files are `.jsx`. New utility modules and service files should be written in `.tsx`/`.ts` where possible.
+</Note>

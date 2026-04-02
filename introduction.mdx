@@ -1,0 +1,83 @@
+---
+title: "Introduction"
+description: "The official website of GeeksforGeeks BVCOE — a full-stack platform for managing events, members, and society operations with role-based access control."
+---
+
+## What is GFG BVCOE?
+
+The GFG BVCOE platform is the official website of the **GeeksforGeeks chapter at Bharati Vidyapeeth's College of Engineering (BVCOE)**. It started as a frontend-focused site and has evolved into a full-scale production system used by chapter members, department leads, and faculty.
+
+The platform handles everything from public event listings to internal society management — all controlled through a structured hierarchy of roles and permissions, with no ongoing developer dependency for day-to-day operations.
+
+**Live site:** [https://www.gfg-bvcoe.com](https://www.gfg-bvcoe.com)
+
+## Who is it for?
+
+- **Public visitors** — Browse upcoming and past events, meet the team
+- **Chapter members** — Access department dashboards, manage profiles
+- **Event Management, Chairperson, Vice-Chairperson** — Upload, edit, and manage events
+- **Chairperson / Vice-Chairperson** — Society-wide management, activity logs, permission control
+- **Faculty Incharge** — Exclusive dashboard with full access control over signup, roles, and exports
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Authentication & OTP Signup" icon="lock" href="/features/authentication">
+    Restricted signup via pre-approved emails, OTP verification through Brevo, and auto-fill OTP flow backed by server-side polling.
+  </Card>
+  <Card title="Event Management Portal" icon="calendar" href="/features/event-management">
+    Full event lifecycle — upload, edit, delete, restore — with time-limited public upload links and automated expiry on event date.
+  </Card>
+  <Card title="Role-Based Dashboards" icon="layout-dashboard" href="/features/dashboards">
+    Department-specific dashboards with permissions managed by Faculty Incharge. Each role sees only what it's authorized for.
+  </Card>
+  <Card title="Faculty Incharge Dashboard" icon="shield" href="/roles/faculty-incharge">
+    Exclusive dashboard for adding/removing allowed emails, exporting member data as PDF or Excel, and viewing full activity logs.
+  </Card>
+  <Card title="Safe Deletion & Recovery" icon="trash-2" href="/features/event-management">
+    Deleted events vanish from the UI but persist in the database for 10 days. Force delete bypasses this window for authorized roles.
+  </Card>
+  <Card title="Automated Media Handling" icon="image" href="/features/society-management">
+    All images are stored on Cloudinary and automatically removed when an event or user is deleted — no orphaned media.
+  </Card>
+</CardGroup>
+
+## Tech Stack
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| React 19 (Vite) | UI framework and build tool |
+| Tailwind CSS | Utility-first styling |
+| React Router v7 | Client-side routing |
+| Redux Toolkit + redux-persist | Global state management |
+| GSAP + Framer Motion | Animations |
+| Lenis | Smooth scrolling |
+| Socket.IO Client | Real-time communication |
+
+### Backend & Services
+
+| Technology | Purpose |
+|---|---|
+| Node.js + Express.js | HTTP server and API layer |
+| MongoDB Atlas + Mongoose | Database |
+| Socket.IO | Real-time events (e.g. OTP auto-fill) |
+| Cloudinary | Image upload and auto-deletion |
+| Brevo | Transactional email and OTP delivery |
+| jsonwebtoken + bcrypt | Authentication and password hashing |
+| Groq SDK | AI-powered description generation |
+
+### Deployment
+
+| Service | Role |
+|---|---|
+| Vercel | Frontend hosting |
+| Render | Backend hosting |
+| GitHub Actions | Keep-alive scripts |
+
+## Next Steps
+
+<Card title="Local Setup" icon="terminal" href="/getting-started/local-setup">
+  Clone the repo, install dependencies, and run both the frontend and backend locally.
+</Card>

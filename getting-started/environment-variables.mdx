@@ -1,0 +1,174 @@
+---
+title: "Environment Variables"
+description: "All environment variables required to run the GFG BVCOE frontend and backend."
+---
+
+<Warning>
+  Never commit `.env` files to version control. Both `.env` (frontend root) and `server/.env` (backend) contain secrets and must remain local. Both files are covered by `.gitignore`.
+</Warning>
+
+## Frontend
+
+The frontend uses a single `.env` file at the project root. Variables must be prefixed with `VITE_` to be exposed to the browser by Vite.
+
+<ParamField path="VITE_API_BASE_URL" type="string" required>
+  The base URL of the backend API. All frontend HTTP requests are sent to this address.
+
+  ```bash
+  VITE_API_BASE_URL=http://localhost:8080
+  ```
+
+  In production, set this to your deployed backend URL (e.g. a Render service URL).
+</ParamField>
+
+---
+
+## Backend
+
+The backend uses a `.env` file inside the `server/` directory. These variables are loaded at startup via `dotenv`.
+
+### MongoDB
+
+<ParamField path="DATABASE_URL" type="string" required>
+  MongoDB connection string. Use a MongoDB Atlas connection URI or a local MongoDB instance URI.
+
+  ```bash
+  DATABASE_URL=mongodb+srv://<username>:<password>@cluster0.mongodb.net/gfg-bvcoe?retryWrites=true&w=majority
+  ```
+</ParamField>
+
+### Server
+
+<ParamField path="PORT" type="number">
+  The port the Express server listens on. Defaults to `8080` if not set.
+
+  ```bash
+  PORT=8080
+  ```
+</ParamField>
+
+<ParamField path="NODE_ENV" type="string">
+  Runtime environment. Set to `production` on your hosting provider. In development mode, OTPs are returned in API responses for easier testing.
+
+  ```bash
+  NODE_ENV=development
+  ```
+
+  Accepted values: `development`, `production`
+</ParamField>
+
+<ParamField path="API_URL" type="string">
+  The publicly accessible URL of the backend server. Used to construct auto-fill OTP links sent in emails.
+
+  ```bash
+  API_URL=https://your-backend.onrender.com
+  ```
+
+  Defaults to `http://localhost:<PORT>` if not set.
+</ParamField>
+
+<ParamField path="FRONTEND_URL" type="string">
+  The publicly accessible URL of the frontend. Used to build password reset links included in emails.
+
+  ```bash
+  FRONTEND_URL=https://www.gfg-bvcoe.com
+  ```
+
+  Defaults to `http://localhost:5173` if not set.
+</ParamField>
+
+### JWT Authentication
+
+<ParamField path="JWT_SECRET" type="string" required>
+  Secret key used to sign and verify JSON Web Tokens for authenticated sessions. Tokens are valid for **1 year**.
+
+  ```bash
+  JWT_SECRET=your_strong_random_secret_here
+  ```
+
+  Use a long, randomly generated string. Never reuse this value across environments.
+</ParamField>
+
+### Cloudinary (Image Storage)
+
+All uploaded images (event banners, profile photos) are stored on Cloudinary. Images are automatically deleted when the associated event or user is removed.
+
+<ParamField path="CLOUD_NAME" type="string" required>
+  Your Cloudinary cloud name, found in the Cloudinary dashboard.
+
+  ```bash
+  CLOUD_NAME=your_cloud_name
+  ```
+</ParamField>
+
+<ParamField path="API_KEY" type="string" required>
+  Your Cloudinary API key.
+
+  ```bash
+  API_KEY=123456789012345
+  ```
+</ParamField>
+
+<ParamField path="API_SECRET" type="string" required>
+  Your Cloudinary API secret. Keep this private — it authorizes destructive operations like image deletion.
+
+  ```bash
+  API_SECRET=your_cloudinary_api_secret
+  ```
+</ParamField>
+
+### Brevo (Email & OTP)
+
+Brevo is used to send OTP verification emails during signup and password reset emails. The backend uses the Brevo Transactional Email API directly via HTTP.
+
+<ParamField path="BREVO_API_KEY" type="string" required>
+  Your Brevo API key. Found under **SMTP & API** in the Brevo dashboard.
+
+  ```bash
+  BREVO_API_KEY=xkeysib-...
+  ```
+
+  If this variable is not set, email sending is silently skipped (development fallback).
+</ParamField>
+
+<ParamField path="SENDER_EMAIL" type="string" required>
+  The verified sender email address used as the `From` address in all outgoing emails.
+
+  ```bash
+  SENDER_EMAIL=noreply@gfg-bvcoe.com
+  ```
+
+  This address must be verified in your Brevo account.
+</ParamField>
+
+### AI Features (Groq)
+
+<ParamField path="GROQ_API_KEY" type="string">
+  API key for the Groq SDK, used to power AI-assisted event description generation.
+
+  ```bash
+  GROQ_API_KEY=gsk_...
+  ```
+
+  Only required if you use the AI description generation feature (`/api/v1/ai`).
+</ParamField>
+
+---
+
+## Summary Table
+
+| Variable | File | Required | Service |
+|---|---|---|---|
+| `VITE_API_BASE_URL` | `.env` (root) | Yes | Frontend → Backend |
+| `DATABASE_URL` | `server/.env` | Yes | MongoDB |
+| `PORT` | `server/.env` | No | Server |
+| `NODE_ENV` | `server/.env` | No | Server |
+| `API_URL` | `server/.env` | No | Server (OTP links) |
+| `FRONTEND_URL` | `server/.env` | No | Server (password reset) |
+| `JWT_SECRET` | `server/.env` | Yes | Auth |
+| `CLOUD_NAME` | `server/.env` | Yes | Cloudinary |
+| `API_KEY` | `server/.env` | Yes | Cloudinary |
+| `API_SECRET` | `server/.env` | Yes | Cloudinary |
+| `BREVO_API_KEY` | `server/.env` | Yes | Email / OTP |
+| `SENDER_EMAIL` | `server/.env` | Yes | Email / OTP |
+| `GROQ_API_KEY` | `server/.env` | No | AI descriptions |

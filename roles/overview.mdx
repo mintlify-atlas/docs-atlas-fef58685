@@ -1,0 +1,69 @@
+---
+title: "Roles Overview"
+description: "A guide to every role in the GFG BVCOE society, what each role can do, and how access is assigned."
+---
+
+The GFG BVCOE platform uses a role-based access system where every member is assigned exactly one `accountType` at signup. The **Faculty Incharge** is the sole authority who controls which email addresses are allowed to sign up and which department each account belongs to.
+
+## Role hierarchy
+
+<CardGroup cols={2}>
+  <Card title="Faculty Incharge" icon="shield-halved" href="/roles/faculty-incharge">
+    Highest-privilege role. Exclusive access to the Faculty Dashboard at `/dashboard`. Controls signup allow-lists, department permissions, force-delete grants, and society exports. Always has force-delete access.
+  </Card>
+  <Card title="Chairperson" icon="crown" href="/roles/leadership">
+    Full operational access identical to Faculty Incharge except no Faculty Dashboard. Can manage events, view society members, inspect activity logs, use force delete, and control department permissions.
+  </Card>
+  <Card title="Vice-Chairperson" icon="star" href="/roles/leadership">
+    Same capabilities as Chairperson. Together with the Chairperson they form the society leadership tier and always have force-delete access.
+  </Card>
+  <Card title="Event Management Department" icon="calendar-days" href="/roles/departments">
+    Core event upload role. Can upload upcoming events, upload post-event details with images, edit and delete events, and manage FAQs. Access can be extended to other departments by leadership.
+  </Card>
+  <Card title="Department Members" icon="users" href="/roles/departments">
+    All other departments (Technical, Design, Content and Documentation, Photography and Videography, Social Media and Promotion, Public Relation and Outreach, Sponsorship and Marketing). Access is limited to My Profile and their society section unless additional permissions are granted.
+  </Card>
+</CardGroup>
+
+## All roles at a glance
+
+| Role | Faculty Dashboard | Event Upload | Force Delete | Manage Permissions | Activity Logs |
+|---|---|---|---|---|---|
+| Faculty Incharge (`ADMIN`) | Yes (exclusive) | Yes | Always | Yes | Yes |
+| Chairperson | No | Yes | Always | Yes | Yes |
+| Vice-Chairperson | No | Yes | Always | Yes | Yes |
+| Event Management | No | Yes | If granted | No | No |
+| Other Departments | No | If granted | If granted | No | No |
+
+<Note>
+  "Always" under Force Delete means the role can never be removed from the force-delete allow-list. "If granted" means the Faculty Incharge, Chairperson, or Vice-Chairperson must explicitly add that department to the relevant permission list.
+</Note>
+
+## How roles are assigned
+
+Only the **Faculty Incharge** can control who gets which role. The process works as follows:
+
+<Steps>
+  <Step title="Faculty Incharge adds an email">
+    The Faculty Incharge opens the Dashboard at `/dashboard`, selects the target department section, and types the new member's email address into the "Add email address" field, then clicks **Add**. Only emails on this allow-list can complete signup.
+  </Step>
+  <Step title="Member signs up">
+    The prospective member visits [gfg-bvcoe.com/signup](https://www.gfg-bvcoe.com/signup) and enters their pre-approved email. An OTP is sent via Brevo and, once verified, the account is created with the correct `accountType` automatically.
+  </Step>
+  <Step title="Profile is auto-generated">
+    The system looks up a predefined profile mapping in MongoDB and auto-fills the member's profile photo and details — no manual entry required.
+  </Step>
+  <Step title="Access takes effect immediately">
+    On next login the member sees the navigation and features corresponding to their assigned role.
+  </Step>
+</Steps>
+
+<Warning>
+  If your email is not on the Faculty Incharge's allow-list for your department, signup will be rejected. Contact the Faculty Incharge to have your email added before attempting to register.
+</Warning>
+
+## Role-specific pages
+
+- [Faculty Incharge](/roles/faculty-incharge) — exclusive dashboard, signup config, society exports, activity logs
+- [Chairperson & Vice-Chairperson](/roles/leadership) — leadership capabilities and distinctions from Faculty Incharge
+- [Department Roles](/roles/departments) — what department members can do and how to check your permissions

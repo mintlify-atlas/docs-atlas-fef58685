@@ -1,0 +1,210 @@
+---
+title: "Contributing Guide"
+description: "How to set up a local development environment, follow code standards, and submit contributions to the GFG BVCOE project."
+---
+
+## Overview
+
+GFG BVCOE is a full-stack production application. The codebase is split into a **Vite + React frontend** (project root) and a **Node.js + Express backend** (`/server`). Both must run simultaneously during local development.
+
+<Note>
+  The project was built as a large-scale team collaboration. Before contributing, familiarise yourself with the role structure: **Dev Malik** (Lead Developer & System Architect), **Himank** (Co-Developer), and **Gaurav** (Debugging & Support), under mentorship from **Toshika** (Chairperson) and **Kartik** (Vice Chairperson & Technical Lead).
+</Note>
+
+---
+
+## Contribution Workflow
+
+<Steps>
+  <Step title="Fork and clone the repository">
+    Fork the repository on GitHub, then clone your fork locally:
+
+    ```bash
+    git clone https://github.com/<your-username>/GFGxBVCOE.git
+    cd GFGxBVCOE
+    ```
+  </Step>
+
+  <Step title="Create a feature branch">
+    Always branch off from `main`. Use a descriptive name that reflects the scope of your change:
+
+    ```bash
+    git checkout -b feature/event-management-fixes
+    # or
+    git checkout -b fix/auth-otp-polling
+    # or
+    git checkout -b chore/update-dependencies
+    ```
+
+    Suggested prefixes: `feature/`, `fix/`, `chore/`, `docs/`, `refactor/`.
+  </Step>
+
+  <Step title="Install dependencies">
+    Install frontend dependencies from the project root, then install backend dependencies separately:
+
+    ```bash
+    # Frontend (project root)
+    npm install
+
+    # Backend
+    cd server
+    npm install
+    cd ..
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    The backend requires environment variables for MongoDB Atlas, Cloudinary, Brevo, and JWT. Create a `.env` file inside the `server/` directory. Contact the lead developer for the required keys — do **not** commit any `.env` files.
+  </Step>
+
+  <Step title="Start the development servers">
+    Open two terminal sessions and run each server independently.
+
+    **Frontend** (runs on `http://localhost:5173`):
+
+    ```bash
+    npm run dev
+    ```
+
+    **Backend** (runs via nodemon for hot-reload):
+
+    ```bash
+    cd server
+    npm run dev
+    ```
+
+    The frontend Vite config (`vite.config.js`) sets the dev server port to `5173` and opens the browser automatically.
+  </Step>
+
+  <Step title="Make your changes">
+    Source is organised under `src/` with the following top-level directories:
+
+    ```
+    src/
+    ├── animations/     # GSAP and Framer Motion animation definitions
+    ├── assets/         # Static assets
+    ├── components/     # Reusable UI components
+    ├── context/        # React context providers
+    ├── data/           # Static data and constants
+    ├── images/         # Image assets
+    ├── lib/            # Shared utilities (e.g. cn() helper)
+    ├── pages/          # Route-level page components
+    ├── redux/          # Redux Toolkit slices and store
+    ├── services/       # API call helpers
+    ├── styles/         # Global and component-level styles
+    └── utils/          # General utility functions
+    ```
+
+    The `@` alias resolves to `./src`, so imports look like `import Foo from "@/components/Foo"`.
+  </Step>
+
+  <Step title="Verify your build">
+    Before opening a pull request, confirm the production build succeeds without errors:
+
+    ```bash
+    npm run build
+    ```
+
+    You can preview the built output locally with:
+
+    ```bash
+    npm run preview
+    ```
+  </Step>
+
+  <Step title="Lint your code">
+    The project uses ESLint 9 with the flat config format. Run the linter and fix any reported issues:
+
+    ```bash
+    npx eslint .
+    ```
+
+    The config enforces `eslint:recommended`, React Hooks rules, and React Refresh compatibility. Unused variables that do **not** match the pattern `^[A-Z_]` are treated as errors.
+  </Step>
+
+  <Step title="Submit a pull request">
+    Push your branch to your fork and open a pull request against `main`:
+
+    ```bash
+    git push origin feature/your-branch-name
+    ```
+
+    In the PR description:
+    - Summarise **what** changed and **why**
+    - Reference any related issues
+    - Include screenshots for UI changes
+    - Tag the relevant team member for review (Lead Dev for architectural changes, Co-Developer for feature additions)
+  </Step>
+</Steps>
+
+---
+
+## Available npm Scripts
+
+### Frontend (project root)
+
+| Script | Command | Description |
+|---|---|---|
+| `dev` | `vite` | Start the Vite dev server on port 5173 |
+| `build` | `vite build` | Compile and bundle for production into `dist/` |
+| `preview` | `vite preview` | Locally preview the production build |
+
+### Backend (`server/`)
+
+| Script | Command | Description |
+|---|---|---|
+| `dev` | `nodemon index.js` | Start the server with hot-reload via nodemon |
+| `start` | `node index.js` | Start the server without hot-reload (production) |
+
+---
+
+## Code Style
+
+### ESLint
+
+The ESLint flat config (`eslint.config.js`) applies to all `**/*.{js,jsx}` files. Key rules:
+
+- Extends `@eslint/js` recommended rules
+- Enforces React Hooks rules via `eslint-plugin-react-hooks`
+- Enforces React Fast Refresh compatibility via `eslint-plugin-react-refresh`
+- `ecmaVersion` is set to `2020`; JSX is enabled via parser options
+- Unused variables are an **error** unless the name matches `^[A-Z_]` (constants and React components in scope)
+
+```js
+// eslint.config.js (excerpt)
+rules: {
+  'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+},
+```
+
+### Tailwind CSS
+
+Tailwind v3 is configured in `tailwind.config.js` with:
+
+- **Dark mode** toggled via the `class` strategy
+- Custom font families: `montserrat`, `nunito`, `alfa`, `audiowide`, `rounded`, `changa`
+- Custom colour tokens: `dark`, `darker`, `light`, `danger`, `success`, and a full `richblack` scale
+- Custom animations: `fadeIn`, `bounce`, `shine`, `shimmer`, `wave-bars`, and more via the `keyframes` extension
+- The `tailwindcss-animate` plugin is enabled for Radix UI animation utilities
+
+Use the `cn()` utility (from `src/lib/`) to merge Tailwind classes conditionally — it wraps `clsx` and `tailwind-merge`.
+
+### TypeScript
+
+TypeScript type definitions are installed (`@types/react`, `@types/react-dom`, `typescript ^5.9`) and `esbuild` is available for fast compilation. New files may be `.jsx` or `.tsx`; prefer TypeScript for new utility modules and services.
+
+---
+
+## Team Structure
+
+| Role | Person | Responsibilities |
+|---|---|---|
+| Lead Developer & System Architect | Dev Malik | Architecture decisions, core features, deployment |
+| Co-Developer | Himank | Feature development, code review |
+| Debugging & Support | Gaurav | Bug triage, testing, support |
+| Chairperson (Mentor) | Toshika | Project direction, stakeholder liaison |
+| Vice Chairperson & Technical Lead (Mentor) | Kartik | Technical oversight, code quality |
+
+<Tip>
+  For significant changes (new features, schema modifications, authentication flows), open a GitHub Discussion or contact the Lead Developer before starting work to avoid duplicate efforts.
+</Tip>

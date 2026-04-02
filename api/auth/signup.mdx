@@ -1,0 +1,338 @@
+---
+title: "Signup & OTP"
+description: "Create a new GFG BVCOE account. Only pre-approved email addresses may register. A valid OTP must be verified before the account is created."
+---
+
+## Overview
+
+Signup requires three steps:
+
+<Steps>
+  <Step title="Request an OTP">
+    Call `POST /sendotp` with your email and department. A 6-digit OTP is emailed to you. The response also returns a `pollToken` used for autofill.
+  </Step>
+  <Step title="(Optional) Allow autofill">
+    The email contains a link to `GET /allow-autofill?token=...`. Clicking it marks the OTP as safe to autofill in the signup form. The signup page polls `GET /otp-for-autofill?token=...` and fills in the code automatically once you click that link.
+  </Step>
+  <Step title="Create your account">
+    Call `POST /signup` with your details and the OTP. On success you receive a JWT token in both the response body and an HTTP-only `Token` cookie.
+  </Step>
+</Steps>
+
+<Warning>
+  Only email addresses added to the signup allowlist for a specific department can request an OTP or complete signup. If your email is not pre-approved you will receive a `403 Forbidden` response.
+</Warning>
+
+---
+
+## POST /sendotp
+
+Send a 6-digit OTP to the given email address. The OTP expires in **5 minutes**.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/sendotp
+```
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address to send the OTP to. Must be pre-approved for the given department in `SignupConfig`. The value is normalized to lowercase before lookup.
+</ParamField>
+
+<ParamField body="department" type="string" required>
+  The department the user intends to join. Must match an `accountType` enum value exactly (e.g. `"Technical"`, `"Design"`). Used together with `email` to check the allowlist.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"OTP sent successfully."`
+</ResponseField>
+
+<ResponseField name="pollToken" type="string" required>
+  A 48-character hex token used to poll for autofill. Pass this to `GET /otp-for-autofill?token=...`.
+</ResponseField>
+
+<ResponseField name="otp" type="string">
+  Only present when the server is running with `NODE_ENV=development`. Contains the raw OTP value for easier local testing.
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Email and department are required."` | Either field is missing from the request body |
+| `401` | `"User already registered."` | An account with this email already exists |
+| `403` | `"This email is not allowed to sign up for the selected department."` | Email is not in the allowlist for the given department |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/sendotp \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "jane.doe@example.com",
+    "department": "Technical"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "message": "OTP sent successfully.",
+  "pollToken": "a3f2c1d4e5b6a7f8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2"
+}
+```
+
+</CodeGroup>
+
+---
+
+## GET /allow-autofill
+
+Called when the user clicks the **"Autofill OTP"** link inside the verification email. This endpoint marks the OTP document so the signup page knows it may display the code automatically.
+
+```
+GET https://your-backend.onrender.com/api/v1/auth/allow-autofill?token=<pollToken>
+```
+
+<Note>
+  This endpoint is intended to be opened in a browser tab directly from the email link. It returns HTML, not JSON. After clicking, the user can close the tab — the signup page detects the change via polling.
+</Note>
+
+### Query parameters
+
+<ParamField query="token" type="string" required>
+  The `pollToken` returned by `POST /sendotp`. A 48-character hex string.
+</ParamField>
+
+### Response `200 OK`
+
+Returns an HTML page confirming that autofill has been enabled. The user can close the tab.
+
+### Error responses
+
+| Status | Body | Cause |
+|--------|------|-------|
+| `400` | `"Invalid request."` | `token` query parameter is missing or not a string |
+| `404` | `"Link expired or already used."` | No OTP document matches the token |
+
+---
+
+## GET /otp-for-autofill
+
+Polled by the signup form. Returns the OTP value **once** — immediately after the user has clicked the autofill link in the email. After a successful response the `pollToken` and `autofillAllowed` fields are cleared from the database so the OTP cannot be fetched again via this route.
+
+```
+GET https://your-backend.onrender.com/api/v1/auth/otp-for-autofill?token=<pollToken>
+```
+
+### Query parameters
+
+<ParamField query="token" type="string" required>
+  The `pollToken` returned by `POST /sendotp`.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="otp" type="string" required>
+  The 6-digit numeric OTP string to prefill in the form.
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Token required."` | `token` query parameter missing |
+| `404` | `"Not yet allowed or already used."` | User has not clicked the autofill link yet, or the OTP was already retrieved |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url 'https://your-backend.onrender.com/api/v1/auth/otp-for-autofill?token=a3f2c1d4e5b6a7f8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2'
+```
+
+```json Response (autofill allowed)
+{
+  "success": true,
+  "otp": "482917"
+}
+```
+
+```json Response (not yet allowed)
+{
+  "success": false,
+  "message": "Not yet allowed or already used."
+}
+```
+
+</CodeGroup>
+
+---
+
+## POST /signup
+
+Create a new user account. Validates the OTP, hashes the password, creates a linked `Profile` document, and returns a JWT token.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/signup
+```
+
+### Request body
+
+<ParamField body="firstName" type="string" required>
+  The user's first name. Leading and trailing whitespace is trimmed before storage.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  The user's last name. Leading and trailing whitespace is trimmed before storage.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address. Must be pre-approved in `SignupConfig` for the given `accountType`. Stored in lowercase.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password. Hashed with bcrypt (10 salt rounds) before storage. Must match `confirmPassword`.
+</ParamField>
+
+<ParamField body="confirmPassword" type="string" required>
+  Must be identical to `password`.
+</ParamField>
+
+<ParamField body="accountType" type="string" required>
+  The department to register under. Must be one of the valid enum values: `ADMIN`, `Chairperson`, `Vice-Chairperson`, `Social Media and Promotion`, `Technical`, `Event Management`, `Public Relation and Outreach`, `Design`, `Content and Documentation`, `Photography and Videography`, `Sponsorship and Marketing`.
+</ParamField>
+
+<ParamField body="otp" type="string" required>
+  The 6-digit OTP received by email. The most recently created OTP for this email address is checked.
+</ParamField>
+
+### Response `201 Created`
+
+On success the server sets an HTTP-only `Token` cookie and returns the following JSON:
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"User registered successfully."`
+</ResponseField>
+
+<ResponseField name="token" type="string" required>
+  Signed JWT valid for 1 year. Payload contains `{ email, id, accountType }`.
+</ResponseField>
+
+<ResponseField name="user" type="object" required>
+  The newly created user document. The `password` field is stripped before returning.
+
+  <Expandable title="user properties">
+    <ResponseField name="_id" type="string">
+      MongoDB ObjectId of the user.
+    </ResponseField>
+    <ResponseField name="firstName" type="string">
+      Trimmed first name.
+    </ResponseField>
+    <ResponseField name="lastName" type="string">
+      Trimmed last name.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Lowercase email address.
+    </ResponseField>
+    <ResponseField name="accountType" type="string">
+      The department enum value.
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      Default avatar URL generated from initials via DiceBear: `https://api.dicebear.com/9.x/initials/svg?seed=<firstName+lastName>`.
+    </ResponseField>
+    <ResponseField name="contact" type="string">
+      Empty string by default.
+    </ResponseField>
+    <ResponseField name="additionalDetails" type="string">
+      ObjectId reference to the linked `Profile` document (gender, dob, about, phoneNumber — all `null` on creation).
+    </ResponseField>
+    <ResponseField name="token" type="string">
+      Same as the top-level `token` field.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Cookie set on success
+
+| Name | Value | Flags |
+|------|-------|-------|
+| `Token` | Signed JWT | `httpOnly`, `secure` (production), `sameSite=none` (production) / `sameSite=lax` (dev), expires in 1 year, `path=/` |
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Passwords do not match."` | `password !== confirmPassword` |
+| `400` | `"Error while creating the entry in database."` | Database error during user creation |
+| `401` | `"User already exists."` | An account with this email is already registered |
+| `401` | `"Invalid OTP."` | The OTP does not match the most recent OTP for this email, or no OTP exists |
+| `403` | `"All fields are required."` | One or more body fields are missing |
+| `403` | `"This email is not allowed to sign up for the selected department."` | Email is not in the allowlist for the given `accountType` |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/signup \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@example.com",
+    "password": "MySecurePass123",
+    "confirmPassword": "MySecurePass123",
+    "accountType": "Technical",
+    "otp": "482917"
+  }'
+```
+
+```json Response 201
+{
+  "success": true,
+  "message": "User registered successfully.",
+  "token": "<jwt>",
+  "user": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@example.com",
+    "accountType": "Technical",
+    "image": "https://api.dicebear.com/9.x/initials/svg?seed=Jane%20Doe",
+    "contact": "",
+    "additionalDetails": "665f1a2b3c4d5e6f7a8b9c0e",
+    "token": "<jwt>",
+    "createdAt": "2026-04-02T10:00:00.000Z",
+    "updatedAt": "2026-04-02T10:00:00.000Z"
+  }
+}
+```
+
+</CodeGroup>

@@ -1,97 +1,62 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "GFG BVCOE"
+description: "Official documentation for the GeeksforGeeks BVCOE chapter website — a full-stack platform with role-based dashboards, event management, and society administration."
 ---
 
-## Setting up
+Welcome to the GFG BVCOE documentation. This site covers everything you need to use, contribute to, and understand the official GeeksforGeeks BVCOE chapter platform at [gfg-bvcoe.com](https://www.gfg-bvcoe.com).
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Local Setup" icon="laptop-code" href="/getting-started/local-setup">
+    Clone the repo and get the site running on your machine in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Authentication" icon="lock" href="/features/authentication">
+    Learn how OTP-based signup, auto-fill, and role-based login work
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Event Management" icon="calendar" href="/features/event-management">
+    Create, publish, and manage events with automated scheduling
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Roles & Permissions" icon="shield-halved" href="/roles/overview">
+    Understand access levels from Faculty Incharge to Department members
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What is GFG BVCOE?
 
-Everything you need to create world-class documentation.
+GFG BVCOE is the official website of the GeeksforGeeks student chapter at Bharati Vidyapeeth College of Engineering. It is a production-grade full-stack platform that manages:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+- **Society membership** — pre-approved signups, auto-generated profiles, department assignments
+- **Event lifecycle** — upload, schedule, manage, and archive events with zero developer dependency
+- **Role-based access** — Faculty Incharge, Chairperson, Vice-Chairperson, Event Management, and department-level roles each with distinct capabilities
+- **Administrative controls** — activity logs, member exports, permission management, and safe deletion with recovery
 
-## Need inspiration?
+<Steps>
+  <Step title="Set up locally">
+    Clone the repository and install dependencies for both frontend and backend. See [Local Setup](/getting-started/local-setup).
+  </Step>
+  <Step title="Configure environment variables">
+    Copy `.env.example` files and fill in your MongoDB, Cloudinary, Brevo, and JWT credentials. See [Environment Variables](/getting-started/environment-variables).
+  </Step>
+  <Step title="Explore the features">
+    Browse [Features](/features/authentication) to understand authentication, event management, dashboards, and society tools.
+  </Step>
+  <Step title="Understand the API">
+    Check the [API Reference](/api/auth/overview) to integrate with or extend the backend services.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Dashboards" icon="gauge" href="/features/dashboards">
+    Role-specific dashboards for event management, department heads, and administrators
+  </Card>
+  <Card title="Society Management" icon="users" href="/features/society-management">
+    View members by department, export to PDF or Excel, manage team invites
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/auth/overview">
+    Full REST API documentation for authentication, events, team, and activity logs
+  </Card>
+  <Card title="Contributing" icon="git-branch" href="/contributing/guide">
+    Learn how to contribute code, follow conventions, and submit pull requests
+  </Card>
+</CardGroup>

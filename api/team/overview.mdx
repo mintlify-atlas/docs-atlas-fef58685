@@ -1,0 +1,634 @@
+---
+title: "Team & Society API"
+description: "Manage team members, department rosters, invite links, dashboard access, and society-level user operations for GFGxBVCOE."
+---
+
+The Team & Society API lets authenticated users manage their department's team members, generate invite links for self-registration, query department rosters, and — for society leadership — administer users across all departments.
+
+<Note>
+  All authenticated endpoints require a valid JWT sent either as a `Token` cookie or as a `Bearer` token in the `Authorization` header.
+</Note>
+
+---
+
+## Authentication
+
+The `auth` middleware validates the JWT and populates `req.user` with `{ id, email, accountType }`. Requests missing a token receive `401 Missing token.` Requests with an expired or malformed token receive `401 Invalid or expired token.`
+
+**Society roles** — `ADMIN`, `Chairperson`, `Vice-Chairperson` — have elevated access across all departments. Department heads (any other `accountType`) are scoped to their own department automatically.
+
+---
+
+## Team endpoints
+
+Base path: `/api/v1/team`
+
+| Method | Path | Auth | Role scope |
+|--------|------|------|-----------|
+| `GET` | `/departments` | Required | Society roles only |
+| `GET` | `/members` | Required | Department-scoped or society + `?department=` |
+| `POST` | `/members` | Required | Department-scoped or society + `department` in body |
+| `PUT` | `/members/:id` | Required | Department-scoped or society + `department` in body |
+| `DELETE` | `/members/:id` | Required | Department-scoped or society + `department` in body |
+| `POST` | `/members/upload-excel` | Required | Department-scoped or society + `department` in body |
+| `GET` | `/roster` | Required | Department-scoped or society + `?department=` |
+| `POST` | `/upload-photo` | Required | Any authenticated user |
+| `POST` | `/invite-link` | Required | Department-scoped or society + `department` in body |
+| `DELETE` | `/invite-link/:token` | Required | Department-scoped or society + `department` in body |
+| `GET` | `/template` | Required | Any authenticated user |
+| `GET` | `/join/:token` | **None** | Public |
+| `POST` | `/join/:token/upload-photo` | **None** | Public |
+| `POST` | `/join/:token` | **None** | Public |
+
+---
+
+### GET /api/v1/team/departments
+
+Returns the list of all valid department names. Only accessible to society roles (`ADMIN`, `Chairperson`, `Vice-Chairperson`).
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+<ResponseField name="data" type="string[]" required>
+  Array of department name strings:
+  `"Social Media and Promotion"`, `"Technical"`, `"Event Management"`, `"Public Relation and Outreach"`, `"Design"`, `"Content and Documentation"`, `"Photography and Videography"`, `"Sponsorship and Marketing"`.
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://your-backend.onrender.com/api/v1/team/departments \
+  -H "Authorization: Bearer <token>"
+```
+
+```json 200 response
+{
+  "success": true,
+  "data": [
+    "Social Media and Promotion",
+    "Technical",
+    "Event Management",
+    "Public Relation and Outreach",
+    "Design",
+    "Content and Documentation",
+    "Photography and Videography",
+    "Sponsorship and Marketing"
+  ]
+}
+```
+
+</CodeGroup>
+
+---
+
+### GET /api/v1/team/members
+
+Returns all team members for a department, sorted by most recently created.
+
+**Department resolution:**
+- Society roles must supply `?department=<name>`.
+- Department heads are automatically scoped to their own `accountType`.
+
+<ParamField query="department" type="string">
+  Required for society roles. One of the valid department names (e.g. `Technical`). Ignored for non-society users.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+<ResponseField name="data" type="object[]" required>
+  Array of TeamMember documents. See the [TeamMember model](#teammember-model) for field details.
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL — department head
+curl -X GET https://your-backend.onrender.com/api/v1/team/members \
+  -H "Authorization: Bearer <token>"
+```
+
+```bash cURL — society role
+curl -X GET "https://your-backend.onrender.com/api/v1/team/members?department=Technical" \
+  -H "Authorization: Bearer <token>"
+```
+
+```json 200 response
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "664a1b2c3d4e5f6a7b8c9d0e",
+      "name": "Priya Sharma",
+      "year": "3rd",
+      "branch": "CSE",
+      "section": "A",
+      "email": "priya@example.com",
+      "contact": "9876543210",
+      "photo": "https://res.cloudinary.com/.../image.jpg",
+      "non_tech_society": "Robotics Club",
+      "addedBy": "663f1a2b3c4d5e6f7a8b9c0d",
+      "createdAt": "2024-05-19T10:30:00.000Z",
+      "updatedAt": "2024-05-19T10:30:00.000Z"
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+---
+
+### POST /api/v1/team/members
+
+Adds a single team member to the resolved department.
+
+<Note>
+  If `email` is provided, the server checks both the `User` collection and the department collection for duplicates before inserting. The photo URL should be pre-uploaded via `POST /upload-photo`.
+</Note>
+
+<ParamField body="name" type="string" required>
+  Full name. Cannot be empty.
+</ParamField>
+<ParamField body="department" type="string">
+  Required for society roles. Ignored for department heads.
+</ParamField>
+<ParamField body="year" type="string">
+  Academic year (e.g. `"3rd"`).
+</ParamField>
+<ParamField body="branch" type="string">
+  Branch or stream (e.g. `"CSE"`).
+</ParamField>
+<ParamField body="section" type="string">
+  Section (e.g. `"A"`).
+</ParamField>
+<ParamField body="email" type="string">
+  Email address. Stored lowercase and trimmed. Must not already be registered in the `User` collection or present in the department collection.
+</ParamField>
+<ParamField body="contact" type="string">
+  Phone number.
+</ParamField>
+<ParamField body="photo" type="string">
+  Cloudinary URL of the uploaded photo.
+</ParamField>
+<ParamField body="non_tech_society" type="string">
+  Any non-technical society membership.
+</ParamField>
+
+**Returns:** `201` with the created TeamMember document.
+
+**Activity logged:** `team_member_add` in category `team`.
+
+---
+
+### PUT /api/v1/team/members/:id
+
+Updates an existing team member by their MongoDB `_id`. Only the fields provided in the request body are changed. If a new `photo` URL is supplied and differs from the current one, the old Cloudinary image is deleted automatically.
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` of the team member to update.
+</ParamField>
+<ParamField body="department" type="string">
+  Required for society roles.
+</ParamField>
+<ParamField body="name" type="string">Partial update; only changed if provided.</ParamField>
+<ParamField body="year" type="string">Partial update.</ParamField>
+<ParamField body="branch" type="string">Partial update.</ParamField>
+<ParamField body="section" type="string">Partial update.</ParamField>
+<ParamField body="email" type="string">Partial update. Stored lowercase.</ParamField>
+<ParamField body="contact" type="string">Partial update.</ParamField>
+<ParamField body="photo" type="string">Partial update. Old Cloudinary image deleted when replaced.</ParamField>
+<ParamField body="non_tech_society" type="string">Partial update.</ParamField>
+
+**Returns:** `200` with updated TeamMember document, or `404` if not found.
+
+**Activity logged:** `team_member_update` in category `team`.
+
+---
+
+### DELETE /api/v1/team/members/:id
+
+Deletes a team member. The associated Cloudinary photo (if any) is also deleted.
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` of the team member.
+</ParamField>
+<ParamField body="department" type="string">
+  Required for society roles.
+</ParamField>
+
+**Returns:** `200 { success: true, message: "Member deleted." }` or `404` if not found.
+
+**Activity logged:** `team_member_delete` in category `team`.
+
+---
+
+### POST /api/v1/team/members/upload-excel
+
+Bulk-imports team members from an Excel file (`.xlsx` or `.xls`). The file must be sent as a `multipart/form-data` field named `file`.
+
+<Warning>
+  The Excel must contain at least a `name` column. Use `GET /template` to download the correctly structured template. Rows without a name are silently skipped.
+</Warning>
+
+<ParamField body="file" type="file" required>
+  Excel file. Accepted MIME types: `.xlsx`, `.xls`.
+</ParamField>
+<ParamField body="department" type="string">
+  Required for society roles.
+</ParamField>
+
+**Recognised columns** (case-insensitive, spaces normalised): `name`, `year`, `branch`, `section`, `email`, `contact`, `photo` (also accepts `image_drive_link`), `non_tech_society`.
+
+**Returns:** `201` with `{ success, message: "Added N member(s).", data: [...] }`.
+
+---
+
+### GET /api/v1/team/template
+
+Downloads an Excel template file (`team_members_template.xlsx`) containing header columns: `name`, `year`, `branch`, `section`, `email`, `contact`, `photo`, `non_tech_society`.
+
+**Returns:** `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` attachment.
+
+---
+
+### GET /api/v1/team/roster
+
+Returns the department's official roster from the signup config. Each entry shows the allowed email address, whether that person has registered as a `User`, and their `User` document (with `additionalDetails` populated) plus their `PredefinedProfile` if one exists.
+
+<ParamField query="department" type="string">
+  Required for society roles.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="data" type="object[]" required>
+  <Expandable title="roster entry properties">
+    <ResponseField name="email" type="string">Normalised email address.</ResponseField>
+    <ResponseField name="registered" type="boolean">
+      `true` if a `User` document exists for this email **and** their `accountType` matches the department.
+    </ResponseField>
+    <ResponseField name="user" type="object | null">
+      Full `User` document (excluding `password`) with `additionalDetails` populated, or `null`.
+    </ResponseField>
+    <ResponseField name="predefinedProfile" type="object | null">
+      Matching `PredefinedProfile` document or `null`. See [PredefinedProfile model](#predefinedprofile-model).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### POST /api/v1/team/upload-photo
+
+Uploads a team member photo to Cloudinary (`membersImages` folder, quality 85) and returns the secure URL. Use this URL as the `photo` field when creating or updating a member.
+
+<ParamField body="photo" type="file" required>
+  Image file sent as `multipart/form-data`.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="url" type="string" required>Cloudinary secure URL of the uploaded image.</ResponseField>
+
+---
+
+## Invite link endpoints
+
+Invite links allow members to self-register without requiring an admin to manually add them. A link is scoped to a single department, contains a cryptographically random 48-character hex token, and expires **12 hours** after creation.
+
+### POST /api/v1/team/invite-link
+
+Creates a new invite link for the resolved department.
+
+<ParamField body="department" type="string">
+  Required for society roles.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="data" type="object" required>
+  <Expandable title="invite link properties">
+    <ResponseField name="token" type="string">48-character hex token to embed in the share URL.</ResponseField>
+    <ResponseField name="department" type="string">Department the link is scoped to.</ResponseField>
+    <ResponseField name="expiresAt" type="string">ISO 8601 expiry timestamp (12 hours from creation).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Activity logged:** `invite_link_create` in category `invite_link`.
+
+---
+
+### DELETE /api/v1/team/invite-link/:token
+
+Immediately invalidates (suspends) an active invite link by deleting it from the database. Shares that have already been sent stop working instantly.
+
+<ParamField path="token" type="string" required>
+  The 48-character hex token of the link to suspend.
+</ParamField>
+
+**Returns:** `200 { success: true, message: "Link suspended." }` or `404` if not found.
+
+**Activity logged:** `invite_link_suspend` in category `invite_link`.
+
+---
+
+### GET /api/v1/team/join/:token — public
+
+Validates an invite link without requiring authentication. Returns the department name and expiry time so the frontend can render the correct sign-up form.
+
+<ParamField path="token" type="string" required>
+  Invite link token.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` if valid.</ResponseField>
+<ResponseField name="valid" type="boolean" required>`true` if the link exists and has not expired.</ResponseField>
+<ResponseField name="department" type="string">Department name.</ResponseField>
+<ResponseField name="expiresAt" type="string">ISO 8601 expiry timestamp.</ResponseField>
+
+---
+
+### POST /api/v1/team/join/:token/upload-photo — public
+
+Uploads a photo during the invite-link sign-up flow. Validates the token before accepting the upload. If a `previousPhotoUrl` is supplied (Cloudinary URL), the old image is deleted.
+
+<ParamField path="token" type="string" required>Invite link token.</ParamField>
+<ParamField body="photo" type="file" required>Image file as `multipart/form-data`.</ParamField>
+<ParamField body="previousPhotoUrl" type="string">Cloudinary URL of a previously uploaded photo to delete.</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="url" type="string" required>Cloudinary secure URL.</ResponseField>
+
+---
+
+### POST /api/v1/team/join/:token — public
+
+Submits the self-registration form via invite link. The member is added to the department's collection with `addedBy: null`.
+
+<Warning>
+  If the submitted email is already registered in the `User` collection, the request is rejected with `"You are already registered as a Core/Head member. This form is only for Executive applications."` If the email already exists in the department's member collection, the request is also rejected.
+</Warning>
+
+<ParamField path="token" type="string" required>Invite link token.</ParamField>
+<ParamField body="name" type="string" required>Full name.</ParamField>
+<ParamField body="year" type="string">Academic year.</ParamField>
+<ParamField body="branch" type="string">Branch or stream.</ParamField>
+<ParamField body="section" type="string">Section.</ParamField>
+<ParamField body="email" type="string">Email address.</ParamField>
+<ParamField body="contact" type="string">Phone number.</ParamField>
+<ParamField body="photo" type="string">Cloudinary URL from the upload step.</ParamField>
+<ParamField body="non_tech_society" type="string">Non-technical society membership.</ParamField>
+
+**Returns:** `201 { success: true, data: <TeamMember>, message: "You have been added to the team." }`.
+
+---
+
+## Dashboard access endpoints
+
+Base path: `/api/v1/dashboard`
+
+These endpoints control which departments can view a given dashboard. Each `dashboardKey` corresponds to a department name.
+
+**Valid `dashboardKey` values:** `"Social Media and Promotion"`, `"Technical"`, `"Event Management"`, `"Public Relation and Outreach"`, `"Design"`, `"Content and Documentation"`, `"Photography and Videography"`, `"Sponsorship and Marketing"`.
+
+**Core roles** for any dashboard = `["ADMIN", "Chairperson", "Vice-Chairperson", <dashboardKey>]`. Core roles cannot be removed.
+
+---
+
+### GET /api/v1/dashboard/:dashboardKey/allowed
+
+Returns the list of departments allowed to access a dashboard.
+
+<ParamField path="dashboardKey" type="string" required>
+  Dashboard identifier (department name).
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="data" type="object" required>
+  <Expandable title="access list properties">
+    <ResponseField name="core" type="string[]">Roles always allowed: society roles + the dashboard's own department.</ResponseField>
+    <ResponseField name="extra" type="string[]">Additional departments granted access by admins.</ResponseField>
+    <ResponseField name="all" type="string[]">Union of `core` and `extra`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### POST /api/v1/dashboard/:dashboardKey/allowed/add
+
+Grants an additional department access to a dashboard. Only callable by core roles for that dashboard.
+
+<ParamField path="dashboardKey" type="string" required>Dashboard identifier.</ParamField>
+<ParamField body="department" type="string" required>Department name to add to the extra allowed list.</ParamField>
+
+**Returns:** `200` with the updated access list.
+
+---
+
+### POST /api/v1/dashboard/:dashboardKey/allowed/remove
+
+Removes an extra department from a dashboard's allowed list. Core departments cannot be removed.
+
+<ParamField path="dashboardKey" type="string" required>Dashboard identifier.</ParamField>
+<ParamField body="department" type="string" required>Department name to remove from the extra allowed list.</ParamField>
+
+**Returns:** `200` with the updated access list.
+
+---
+
+## Society user management endpoints
+
+These endpoints on the auth router handle society-level people management.
+
+### GET /api/v1/auth/all-users
+
+Returns all registered `User` documents (excluding passwords), with `additionalDetails` populated, sorted by most recently created. Requires authentication and the `canAccessDashboard` middleware — only `ADMIN`, `Chairperson`, and `Vice-Chairperson` can call this endpoint.
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="data" type="object[]" required>
+  Array of User documents (password excluded, additionalDetails populated).
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://your-backend.onrender.com/api/v1/auth/all-users \
+  -H "Authorization: Bearer <token>"
+```
+
+```json 200 response
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "663f1a2b3c4d5e6f7a8b9c0d",
+      "firstName": "Arjun",
+      "lastName": "Verma",
+      "email": "arjun@example.com",
+      "accountType": "Technical",
+      "image": "https://res.cloudinary.com/.../avatar.jpg",
+      "additionalDetails": { "gender": "Male", "yearOfStudy": "2nd", "position": "Member" },
+      "createdAt": "2024-04-01T08:00:00.000Z"
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+---
+
+### GET /api/v1/auth/all-people
+
+Returns a combined list of all users, predefined-only profiles (not yet registered), and executive team members across all departments. Requires authentication.
+
+The response entries are ordered: registered `User` records first, then `PredefinedProfile` records with no matching user, then team member records.
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="data" type="object[]" required>
+  <Expandable title="list entry shape">
+    <ResponseField name="type" type="string">
+      `"user"`, `"predefinedOnly"`, or `"teamMember"`.
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The underlying document: User, PredefinedProfile, or TeamMember.
+    </ResponseField>
+    <ResponseField name="department" type="string">
+      Present only when `type` is `"teamMember"`. The department collection the member belongs to.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### GET /api/v1/auth/search-people
+
+Searches across team members (department-scoped), registered users, and unregistered predefined profiles. Requires authentication.
+
+For department heads, team member results are scoped to their own department. A query shorter than 2 characters returns all team members for the caller's department (no user or predefined search is performed).
+
+<ParamField query="q" type="string">
+  Search query. Minimum 2 characters to trigger user and predefined profile search. Matches against name, email, branch, year, section, `non_tech_society`, and contact.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>`true` on success.</ResponseField>
+<ResponseField name="teamMembers" type="object[]" required>Matching team members (up to 20).</ResponseField>
+<ResponseField name="users" type="object[]" required>
+  Matching registered users (up to 20), each with `predefinedProfile` embedded.
+</ResponseField>
+<ResponseField name="predefinedOnly" type="object[]" required>
+  Matching predefined profiles with no registered user account (up to 20).
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "https://your-backend.onrender.com/api/v1/auth/search-people?q=priya" \
+  -H "Authorization: Bearer <token>"
+```
+
+```json 200 response
+{
+  "success": true,
+  "teamMembers": [
+    {
+      "_id": "664a1b2c3d4e5f6a7b8c9d0e",
+      "name": "Priya Sharma",
+      "email": "priya@example.com",
+      "branch": "CSE",
+      "year": "3rd"
+    }
+  ],
+  "users": [],
+  "predefinedOnly": []
+}
+```
+
+</CodeGroup>
+
+---
+
+### POST /api/v1/auth/send-signup-invite
+
+Sends a signup invitation email to a person who has a `PredefinedProfile` but has not yet created a `User` account. Requires authentication.
+
+<Warning>
+  The email must correspond to an existing `PredefinedProfile`. If the person has already registered, the request returns `400`.
+</Warning>
+
+<ParamField body="email" type="string" required>
+  Email address of the person to invite.
+</ParamField>
+
+**Returns:** `200 { success: true, message: "Invite email sent successfully." }`.
+
+---
+
+## Data models
+
+### TeamMember model
+
+Each department stores its members in a separate MongoDB collection named `<department>members` (e.g. `technicalmembers`, `designmembers`). The schema is identical across all collections.
+
+<ResponseField name="_id" type="string" required>MongoDB ObjectId.</ResponseField>
+<ResponseField name="name" type="string" required>Full name. Required, trimmed.</ResponseField>
+<ResponseField name="year" type="string">Academic year (e.g. `"3rd"`).</ResponseField>
+<ResponseField name="branch" type="string">Branch or stream (e.g. `"CSE"`).</ResponseField>
+<ResponseField name="section" type="string">Section (e.g. `"A"`).</ResponseField>
+<ResponseField name="email" type="string">Email address. Stored lowercase.</ResponseField>
+<ResponseField name="contact" type="string">Phone number.</ResponseField>
+<ResponseField name="photo" type="string">Cloudinary URL of the member's photo.</ResponseField>
+<ResponseField name="non_tech_society" type="string">Non-technical society affiliation.</ResponseField>
+<ResponseField name="addedBy" type="string | null">
+  ObjectId reference to the `User` who added this member. `null` for self-registrations via invite link.
+</ResponseField>
+<ResponseField name="createdAt" type="string">ISO 8601 timestamp.</ResponseField>
+<ResponseField name="updatedAt" type="string">ISO 8601 timestamp.</ResponseField>
+
+---
+
+### TeamInviteLink model
+
+<ResponseField name="_id" type="string" required>MongoDB ObjectId.</ResponseField>
+<ResponseField name="token" type="string" required>
+  48-character cryptographically random hex string. Unique. Indexed.
+</ResponseField>
+<ResponseField name="department" type="string" required>
+  Department name the link is scoped to.
+</ResponseField>
+<ResponseField name="expiresAt" type="Date" required>
+  Expiry time. Set to 12 hours after creation. Indexed for efficient expiry queries.
+</ResponseField>
+<ResponseField name="createdAt" type="string">ISO 8601 timestamp.</ResponseField>
+<ResponseField name="updatedAt" type="string">ISO 8601 timestamp.</ResponseField>
+
+---
+
+### PredefinedProfile model
+
+Predefined profiles are pre-populated records managed by admins. When a new user signs up and calls `GET /api/v1/auth/enrich-profile`, the server looks up a `PredefinedProfile` by the user's email and auto-fills their name, branch, year, position, social links, profile photo, and timeline into their `Profile` document.
+
+<ResponseField name="_id" type="string" required>MongoDB ObjectId.</ResponseField>
+<ResponseField name="name" type="string" required>Full name.</ResponseField>
+<ResponseField name="email" type="string" required>Unique email address. Indexed.</ResponseField>
+<ResponseField name="branch" type="string">Branch or stream.</ResponseField>
+<ResponseField name="year" type="string">Academic year.</ResponseField>
+<ResponseField name="position" type="string">Role or position title.</ResponseField>
+<ResponseField name="p0" type="string">Custom profile field 0.</ResponseField>
+<ResponseField name="p1" type="string">Custom profile field 1.</ResponseField>
+<ResponseField name="p2" type="string">Custom profile field 2.</ResponseField>
+<ResponseField name="image" type="string">
+  Image path or URL. If relative, it is resolved against `https://www.gfg-bvcoe.com` during profile enrichment.
+</ResponseField>
+<ResponseField name="instaLink" type="string">Instagram profile URL. Value `"nil"` is treated as absent.</ResponseField>
+<ResponseField name="linkedinLink" type="string">LinkedIn profile URL.</ResponseField>
+<ResponseField name="timeline" type="object[]">
+  <Expandable title="timeline entry properties">
+    <ResponseField name="year" type="string">Academic or calendar year.</ResponseField>
+    <ResponseField name="role" type="string">Role held during this period.</ResponseField>
+    <ResponseField name="project" type="string">Project name.</ResponseField>
+    <ResponseField name="description" type="string">Description of work.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="createdAt" type="string">ISO 8601 timestamp.</ResponseField>
+<ResponseField name="updatedAt" type="string">ISO 8601 timestamp.</ResponseField>
+
+<Note>
+  Profile enrichment (`GET /api/v1/auth/enrich-profile`) is a Server-Sent Events (SSE) endpoint. It streams progress events (`checking_predefined`, `details_found`, `uploading_image`, `done`) and must be consumed with an `EventSource` or SSE-capable HTTP client.
+</Note>

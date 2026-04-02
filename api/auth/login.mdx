@@ -1,0 +1,413 @@
+---
+title: "Login & Session"
+description: "Authenticate with email and password, manage your session via the Token cookie, and handle password resets."
+---
+
+## The Token cookie
+
+All session state is carried by a single HTTP-only cookie named **`Token`**. The cookie is set by `login` and `signup`, and cleared by `logout`. Its attributes are:
+
+| Attribute | Value |
+|-----------|-------|
+| Name | `Token` |
+| Expiry | 1 year from issuance |
+| `httpOnly` | `true` — not accessible from JavaScript |
+| `secure` | `true` in production, `false` in development |
+| `sameSite` | `"none"` in production, `"lax"` in development |
+| `path` | `/` |
+
+If you are not using a browser (e.g. a mobile app or server-side client), extract the `token` string from the JSON response body and send it on every authenticated request as:
+
+```
+Authorization: Bearer <token>
+```
+
+<Note>
+  The middleware checks `req.cookies.Token` first, then `req.headers.authorization?.split(" ")[1]`. Either mechanism works; you do not need both.
+</Note>
+
+---
+
+## POST /login
+
+Authenticate with email and password. Returns a JWT token and sets the `Token` cookie.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/login
+```
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Registered email address. Normalized to lowercase before lookup.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password. Compared against the bcrypt hash stored in the database.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"User logged in successfully."`
+</ResponseField>
+
+<ResponseField name="token" type="string" required>
+  Signed JWT valid for 1 year. Payload: `{ email, id, accountType }`.
+</ResponseField>
+
+<ResponseField name="user" type="object" required>
+  The authenticated user. `password` is stripped before returning. `additionalDetails` is populated (the linked Profile document).
+
+  <Expandable title="user properties">
+    <ResponseField name="_id" type="string">
+      MongoDB ObjectId.
+    </ResponseField>
+    <ResponseField name="firstName" type="string">
+      First name.
+    </ResponseField>
+    <ResponseField name="lastName" type="string">
+      Last name.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Lowercase email.
+    </ResponseField>
+    <ResponseField name="accountType" type="string">
+      Department enum value (e.g. `"Technical"`, `"ADMIN"`).
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      Avatar URL.
+    </ResponseField>
+    <ResponseField name="contact" type="string">
+      Contact number string (may be empty).
+    </ResponseField>
+    <ResponseField name="additionalDetails" type="object">
+      Populated `Profile` document containing `gender`, `dob`, `about`, `phoneNumber`, `yearOfStudy`, `section`, `socials`, etc.
+    </ResponseField>
+    <ResponseField name="token" type="string">
+      Same JWT as the top-level `token` field.
+    </ResponseField>
+    <ResponseField name="canManageEvents" type="boolean">
+      `true` if this account type is on the event-upload allowed list.
+    </ResponseField>
+    <ResponseField name="dashboardAccess" type="string[]">
+      Array of dashboard keys this user may access. Possible values include `"Event Management"`, `"Social Media and Promotion"`, `"Technical"`, `"Public Relation and Outreach"`, `"Design"`, `"Content and Documentation"`, `"Photography and Videography"`, `"Sponsorship and Marketing"`. Society roles (`ADMIN`, `Chairperson`, `Vice-Chairperson`) receive all keys.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Email and password are required."` | Either field missing from request body |
+| `401` | `"User not registered."` | No account found for this email |
+| `403` | `"Password incorrect."` | bcrypt comparison failed |
+| `500` | `"Login failed."` | Unexpected server error |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "jane.doe@example.com",
+    "password": "MySecurePass123"
+  }'
+```
+
+```json Response 200
+{
+  "success": true,
+  "message": "User logged in successfully.",
+  "token": "<jwt>",
+  "user": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@example.com",
+    "accountType": "Technical",
+    "image": "https://api.dicebear.com/9.x/initials/svg?seed=Jane%20Doe",
+    "contact": "",
+    "additionalDetails": { ... },
+    "canManageEvents": false,
+    "dashboardAccess": ["Technical"],
+    "token": "<jwt>"
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## GET /me
+
+Return the currently authenticated user. Also re-issues a fresh JWT token and recalculates `dashboardAccess` and `canManageEvents` based on current configuration.
+
+```
+GET https://your-backend.onrender.com/api/v1/auth/me
+```
+
+**Authentication required.** Send the `Token` cookie or `Authorization: Bearer <token>` header.
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="token" type="string" required>
+  A freshly signed JWT for the same user, valid for 1 year from the time of this request.
+</ResponseField>
+
+<ResponseField name="user" type="object" required>
+  Same shape as the `user` object returned by `login`, including populated `additionalDetails`, `canManageEvents`, and `dashboardAccess`. `password` is excluded via `.select("-password")`.
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `401` | `"Missing token."` | No `Token` cookie and no `Authorization` header |
+| `401` | `"Invalid or expired token."` | Token failed `jwt.verify` |
+| `404` | `"User not found."` | Token is valid but the user no longer exists in the database |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL (cookie)
+curl --request GET \
+  --url https://your-backend.onrender.com/api/v1/auth/me \
+  --cookie 'Token=<jwt>'
+```
+
+```bash cURL (header)
+curl --request GET \
+  --url https://your-backend.onrender.com/api/v1/auth/me \
+  --header 'Authorization: Bearer <jwt>'
+```
+
+```json Response 200
+{
+  "success": true,
+  "token": "<fresh-jwt>",
+  "user": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@example.com",
+    "accountType": "Technical",
+    "image": "https://res.cloudinary.com/...",
+    "contact": "9876543210",
+    "additionalDetails": { ... },
+    "canManageEvents": false,
+    "dashboardAccess": ["Technical"]
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## POST /logout
+
+Clear the `Token` cookie. The server does not invalidate the JWT itself — once issued, a token remains cryptographically valid until it expires. Logging out simply removes the cookie from the browser.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/logout
+```
+
+No request body is required. The endpoint does not check for an existing session.
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"Logged out."`
+</ResponseField>
+
+### Example
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/logout \
+  --cookie 'Token=<jwt>'
+```
+
+<Warning>
+  Logout only clears the browser cookie. If you stored the token string manually (e.g. in `localStorage` or a mobile keychain), remove it client-side as well. The token itself remains valid until its 1-year expiry.
+</Warning>
+
+---
+
+## POST /forgot-password
+
+Request a password-reset email. The server always responds with the same success message regardless of whether the email is registered, preventing user enumeration.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/forgot-password
+```
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address of the account to reset. Normalized to lowercase before lookup.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"If an account exists with this email, you will receive a password reset link."` — returned regardless of whether the email is registered.
+</ResponseField>
+
+If the email is registered, a reset link is emailed to the address. The link points to `<FRONTEND_URL>/reset-password/<token>` and is valid for **1 hour**.
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Email is required."` | `email` field is missing or empty |
+| `500` | `"Failed to process request."` | Unexpected server error |
+
+### Example
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/forgot-password \
+  --header 'Content-Type: application/json' \
+  --data '{ "email": "jane.doe@example.com" }'
+```
+
+---
+
+## POST /reset-password
+
+Set a new password using the token from the reset email. The token is valid for **1 hour** and is deleted after a successful reset (single use).
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/reset-password
+```
+
+### Request body
+
+<ParamField body="token" type="string" required>
+  The reset token extracted from the link in the password-reset email.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The new password. Hashed with bcrypt (10 salt rounds) before storage. Must match `confirmPassword`.
+</ParamField>
+
+<ParamField body="confirmPassword" type="string" required>
+  Must be identical to `password`.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"Password has been reset successfully."`
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"Token, password and confirm password are required."` | Any of the three fields is missing |
+| `400` | `"Password and confirm password do not match."` | `password !== confirmPassword` |
+| `400` | `"Invalid or expired reset link."` | No `PasswordReset` document found for this token |
+| `400` | `"Reset link has expired."` | Token exists but `expiresAt` is in the past (>1 hour old) |
+| `400` | `"User not found."` | Token is valid but the associated user no longer exists |
+
+### Example
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/reset-password \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "token": "<reset-token-from-email>",
+    "password": "NewSecurePass456",
+    "confirmPassword": "NewSecurePass456"
+  }'
+```
+
+---
+
+## POST /changepassword
+
+Change the password for the currently authenticated user. Requires the current (old) password for verification. A confirmation email is sent after a successful change.
+
+```
+POST https://your-backend.onrender.com/api/v1/auth/changepassword
+```
+
+**Authentication required.** Send the `Token` cookie or `Authorization: Bearer <token>` header.
+
+### Request body
+
+<ParamField body="oldPassword" type="string" required>
+  The user's current password. Verified against the stored bcrypt hash.
+</ParamField>
+
+<ParamField body="newPassword" type="string" required>
+  The desired new password. Must match `confirmPassword`.
+</ParamField>
+
+<ParamField body="confirmPassword" type="string" required>
+  Must be identical to `newPassword`.
+</ParamField>
+
+### Response `200 OK`
+
+<ResponseField name="success" type="boolean" required>
+  `true`
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  `"Password updated successfully."`
+</ResponseField>
+
+### Error responses
+
+| Status | `message` | Cause |
+|--------|-----------|-------|
+| `400` | `"All fields are required."` | One or more fields missing from the request body |
+| `400` | `"New password and confirm password do not match."` | `newPassword !== confirmPassword` |
+| `401` | `"Missing token."` | Not authenticated |
+| `401` | `"Old password is incorrect."` | bcrypt comparison of `oldPassword` against stored hash failed |
+| `404` | `"User not found."` | Authenticated user ID not found in the database |
+
+### Example
+
+```bash cURL
+curl --request POST \
+  --url https://your-backend.onrender.com/api/v1/auth/changepassword \
+  --header 'Authorization: Bearer <jwt>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "oldPassword": "MySecurePass123",
+    "newPassword": "NewSecurePass456",
+    "confirmPassword": "NewSecurePass456"
+  }'
+```

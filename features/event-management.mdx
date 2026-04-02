@@ -1,0 +1,203 @@
+---
+title: "Event Management"
+description: "Upload, edit, and manage events through the EM Dashboard. Covers upcoming events, post-event content, public upload links, safe deletion, force delete, and FAQs."
+---
+
+The Event Management Portal gives authorised members full control over the events shown on the website. No developer involvement is needed to add, edit, or remove events.
+
+## Who can manage events
+
+The following roles have full event management access — they can upload, edit, delete, and manage post-event content:
+
+- **Event Management** department members (core event upload role)
+- **Chairperson**
+- **Vice-Chairperson**
+- **Faculty Incharge** (`ADMIN`)
+
+Additional departments can be granted event upload access by the Faculty Incharge, Chairperson, or Vice-Chairperson. All authorised roles access event management through the **EM Dashboard** at `/em-dashboard`.
+
+<Note>
+  Faculty Incharge, Chairperson, and Vice-Chairperson always have Force Delete access regardless of department-level permission settings.
+</Note>
+
+---
+
+## Uploading a new event
+
+Navigate to **EM Dashboard → Upload new event** (`/em-dashboard/upload`).
+
+### Required fields
+
+Every published event needs:
+
+- **Title** — e.g. "HACK N FRAG 2025"
+- **Category** — e.g. "BVEST Gaming Event"
+- **Location** — e.g. "A-405, BVCOE"
+- **Date** and **Time** — e.g. "10:00 AM - 3:00 PM"
+- **Short description** — shown on the event card
+- **Gallery** — at least one image or video file
+
+### Optional fields
+
+- Modal description (longer text shown in the "Know More" modal)
+- Target audience — e.g. "All BVCOE students"
+- Speakers (name + title/role, multiple entries)
+- Agenda items
+- Prerequisites
+
+### AI import from upcoming events
+
+If you have already added an **Upcoming event** entry, you can import its data directly:
+
+<Steps>
+  <Step title="Open the event picker">
+    Click the dropdown labelled **Directly import from a recent upcoming event**. A picker panel opens showing all upcoming events with poster thumbnails, titles, and dates.
+  </Step>
+  <Step title="Select an event">
+    Tap any row. AI automatically fills in the form fields (title, date, time, location, category, description, speakers, agenda, prerequisites) from the upcoming event data. The picker closes once a row is selected.
+  </Step>
+  <Step title="Review before publishing">
+    A notice appears: *"AI can misread fields — always review before publishing."* Check each field, make corrections, then publish.
+  </Step>
+</Steps>
+
+### Uploading gallery files
+
+Drag and drop images or videos into the gallery area, or click to browse. Multiple files are supported. You can also receive files from another online team member using the real-time transfer feature (see the online users bar at the top of the gallery section).
+
+Click **Publish event** when ready. The event immediately appears on the Events page and Homepage.
+
+---
+
+## Upcoming events
+
+Navigate to **EM Dashboard → Upcoming event** (`/em-dashboard/upcoming`) to manage events that have not yet taken place.
+
+### What upcoming events do
+
+Upcoming events appear below the hero section on the **Homepage** and on the **Events page**. On the event date, they are **automatically removed** from both pages. Past-date entries are hidden from the public list right away but remain in the database for 30 days (so you can still use them when publishing post-event content via AI import), then are permanently deleted automatically.
+
+### Adding an upcoming event
+
+Click **Add upcoming event** and fill in the form:
+
+- Title and Date are required
+- Optional: time, description, location, target audience, poster image, other links, other docs, and FAQs
+
+FAQs added here appear in the FAQ accordion below the event on the Events page.
+
+---
+
+## FAQs on events
+
+Both upcoming events and post-event uploads support **FAQ entries**. Each FAQ has a question and an answer. FAQs are displayed as an accordion on the Homepage and Events page, linked to the relevant event.
+
+To add FAQs, open the upcoming event form (or the post-event upload form) and use the **Add FAQ** button. You can add as many as needed.
+
+---
+
+## Public upload links
+
+Authorised users can generate a time-limited link that lets anyone — including volunteers or external contributors — open the upload form without logging in.
+
+<Steps>
+  <Step title="Generate the link">
+    Go to **EM Dashboard → Generate upload link** (`/em-dashboard/generate-link`) and click **Generate link**. The link is valid for **12 hours** from the moment it is created.
+  </Step>
+  <Step title="Share the link">
+    Click **Disclose link** to reveal the full URL, then click **Copy link** to copy it to the clipboard. Share it with whoever needs to submit event content.
+  </Step>
+  <Step title="Turn off the link early (optional)">
+    If you need to revoke the link before its 12-hour expiry, click **Turn off link**. It will immediately stop working.
+  </Step>
+</Steps>
+
+<Info>
+  The link is stored in the browser's local storage so it persists across page refreshes until it expires or a new one is generated. Only one active link exists at a time per session.
+</Info>
+
+Anyone with the link is directed to `/em-dashboard/link/:token` where they can submit event details without an account.
+
+---
+
+## Upcoming event automation
+
+Events added via the Upcoming event page appear and disappear automatically — no manual intervention needed:
+
+- **Appear**: as soon as the upcoming event entry is created and saved, it shows on the Homepage and Events page.
+- **Disappear**: when the event date arrives, the entry is automatically hidden from all public pages.
+- **Database cleanup**: after 30 days the entry is permanently deleted from the database.
+
+This ensures only relevant, future events are visible to site visitors.
+
+---
+
+## Safe deletion and recovery
+
+Deleting an event from the **Manage uploaded events** page (`/em-dashboard/manage`) does not immediately destroy the data:
+
+<Steps>
+  <Step title="Click Delete on an event">
+    In the events list, click the **Delete** button next to an event. A confirmation modal explains: *"This event will stay in the database for 10 days. After 10 days it will be automatically deleted if not cancelled."*
+  </Step>
+  <Step title="Confirm deletion">
+    Click **Delete** in the modal. The event disappears from the website immediately but remains in the database for 10 days. The event list shows a countdown label — "Deletes [date]" — next to scheduled entries.
+  </Step>
+  <Step title="Restore within 10 days">
+    If you change your mind, find the event in the list and click **Cancel deletion**. The scheduled delete is cancelled and the event stays in the database indefinitely.
+  </Step>
+</Steps>
+
+After the 10-day window closes, the event is permanently deleted and cannot be recovered.
+
+---
+
+## Force delete
+
+Force delete bypasses the 10-day recovery window and permanently removes an event from the database immediately.
+
+<Warning>
+  Force delete cannot be undone. There is no recovery window. Use this only when you are certain the event data is no longer needed.
+</Warning>
+
+### Who has force delete access
+
+The following always have force delete access:
+
+- Faculty Incharge
+- Chairperson
+- Vice-Chairperson
+
+Additionally, the Faculty Incharge, Chairperson, or Vice-Chairperson can grant force delete permission to other departments via **EM Dashboard → Force delete permissions** (`/em-dashboard/force-delete`).
+
+### Using force delete
+
+When your account has force delete permission, a red **Force delete** button appears in the top-right corner of each event row in the Manage uploaded events list. Click it, confirm in the modal, and the event is permanently deleted immediately.
+
+---
+
+## Managing events from the EM Dashboard
+
+The **Manage uploaded events** page (`/em-dashboard/manage`) lists all events uploaded through the dashboard. It does not list any hardcoded events from the codebase.
+
+For each event you can:
+
+- **Edit** — opens the Edit Event modal to update title, date, category, description, gallery images, speakers, agenda, prerequisites, and other fields
+- **Delete** — schedules the event for deletion in 10 days
+- **Cancel deletion** — restores a scheduled-delete event (shown only if deletion is already scheduled)
+- **Force delete** — permanently deletes immediately (only if your role has force delete permission)
+
+<AccordionGroup>
+  <Accordion title="What events appear in the Manage list?">
+    Only events that were uploaded through the EM Dashboard appear here. Events hardcoded directly into the Events page source are not listed and cannot be managed from this dashboard.
+  </Accordion>
+  <Accordion title="Can I edit an event after publishing?">
+    Yes. Click the **Edit** button next to any event in the Manage uploaded events list. The Edit Event modal opens and lets you update any field. Changes are saved immediately.
+  </Accordion>
+  <Accordion title="How long does the 10-day deletion countdown run?">
+    The countdown begins the moment you confirm deletion. The exact deletion date is shown in the event row as "Deletes [date]". You can cancel at any point before that date.
+  </Accordion>
+  <Accordion title="Can I grant force delete access to a department?">
+    Only Faculty Incharge, Chairperson, and Vice-Chairperson can manage force delete permissions. Go to **EM Dashboard → Force delete permissions**, select a department from the dropdown, and click **Add**. To revoke, click **Remove** next to the department.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,119 @@
+---
+title: "Dashboards"
+description: "An overview of the role-based dashboards available on the GFG BVCOE platform, including the EM Dashboard, Department Dashboards, and the Faculty/Admin Dashboard."
+---
+
+The GFG BVCOE platform provides several role-based dashboards. Each dashboard is protected — you are redirected away if your account type does not have access.
+
+<CardGroup cols={3}>
+  <Card title="EM Dashboard" icon="layout-dashboard" href="/roles/leadership">
+    For Event Management, Chairperson, and Vice-Chairperson. Full event upload and management portal.
+  </Card>
+  <Card title="Department Dashboard" icon="users" href="/roles/departments">
+    For department members with granted access. Contains QR generation and department configuration tools.
+  </Card>
+  <Card title="Faculty / Admin Dashboard" icon="shield-check" href="/roles/faculty-incharge">
+    Exclusive to the Faculty Incharge. Manage allowed signup emails, view society members, and control access.
+  </Card>
+</CardGroup>
+
+---
+
+## EM Dashboard (`/em-dashboard`)
+
+The Event Management Dashboard is the primary portal for uploading and managing events on the website.
+
+### Who can access it
+
+- Event Management department members
+- Chairperson
+- Vice-Chairperson
+
+Users without one of these roles are automatically redirected away from `/em-dashboard`.
+
+### What it contains
+
+The EM Dashboard has a sidebar with the following sections:
+
+| Section | Path | Description |
+|---|---|---|
+| Upload new event | `/em-dashboard/upload` | Publish post-event content with gallery images and videos |
+| Upcoming event | `/em-dashboard/upcoming` | Add and manage events that haven't happened yet |
+| Generate upload link | `/em-dashboard/generate-link` | Create a 12-hour public upload link for external contributors |
+| Generate QR | `/em-dashboard/generate-qr` | Generate QR codes for any URL |
+| Departments allowed | `/em-dashboard/departments` | Configure which departments can access the dashboard (Faculty Incharge / Chairperson / Vice-Chairperson only) |
+| Force delete permissions | `/em-dashboard/force-delete` | Grant or revoke force-delete access per department (Faculty Incharge / Chairperson / Vice-Chairperson only) |
+| Manage uploaded events | `/em-dashboard/manage` | Edit, delete, restore, or force-delete previously uploaded events |
+
+### Real-time online user presence
+
+On the **Upload new event** page, an **Online Users Bar** displays the avatars of other dashboard users who are currently online. This is powered by **Socket.IO** and updates in real time.
+
+You can click another user's avatar to send them a file upload request — useful when multiple team members are collaborating on uploading event gallery images at the same time. A live upload progress bar appears as files are transferred between users.
+
+---
+
+## Department Dashboard (`/dashboard/:departmentKey`)
+
+Each department has its own dashboard at `/dashboard/[departmentKey]`. For example, the Technical department dashboard is at `/dashboard/Technical`.
+
+<Note>
+  The Event Management department is redirected to `/em-dashboard` automatically — it does not use the generic department dashboard.
+</Note>
+
+### Who can access it
+
+Access is controlled per dashboard using the **Departments allowed** configuration. Faculty Incharge, Chairperson, and Vice-Chairperson can add or remove which departments may access a given dashboard from `EM Dashboard → Departments allowed` or from within the department dashboard itself.
+
+### What it contains
+
+The department dashboard sidebar includes:
+
+- **Departments allowed** — configure access for this dashboard
+- **Generate QR** — generate QR codes for any URL (same tool as in the EM Dashboard)
+
+Additional features may be added to department dashboards in future updates.
+
+---
+
+## Faculty / Admin Dashboard (`/dashboard`)
+
+The Faculty Incharge (`accountType: ADMIN`) has exclusive access to the Faculty Dashboard. This dashboard is not accessible to any other role, including Chairperson and Vice-Chairperson.
+
+### What it contains
+
+- **Signup configuration** (`/dashboard`): Add or remove allowed email addresses per department. Only emails on the list for a given department can register an account. Managed via the `SignupConfig` MongoDB collection, which stores one document per department with an `allowedEmails` array.
+- **Manage Society**: View all society members, search, and see department-wise member lists (same as the Manage Society page available to society roles).
+- **Export**: Generate PDF or Excel exports of the full society member list or individual departments.
+- **Activity logs**: View the complete activity history of any user — including event uploads, edits, deletions, login actions, and permission changes.
+
+<Info>
+  Chairperson and Vice-Chairperson have identical access to all features except the Faculty Dashboard itself. They can manage events, view society data, view activity logs, use force delete, and control department permissions, but they cannot access `/dashboard`.
+</Info>
+
+---
+
+## QR code generation
+
+Both the EM Dashboard and Department Dashboards include a **Generate QR** tool.
+
+### How to generate a QR code
+
+<Steps>
+  <Step title="Enter a URL">
+    Type or paste any URL into the URL field. If the URL does not start with `http://` or `https://`, the tool adds `https://` automatically.
+  </Step>
+  <Step title="Set a title (optional)">
+    Enter a title for the stylish QR card. If you leave it blank, the AI will fetch a title from the URL automatically when you click Generate.
+  </Step>
+  <Step title="Click Generate QR">
+    The tool generates two QR code variants side by side:
+    - **Normal QR** — a classic high-contrast black-and-white QR code
+    - **Stylish QR** — a GFG-branded cyber glassmorphism poster with the title and GFG green colour scheme
+  </Step>
+  <Step title="Download">
+    Click **Download PNG** under the Normal QR to get a 1200×1200px PNG. Click **Download Poster PNG** under the Stylish QR to get a full poster image rendered at 3× resolution.
+  </Step>
+</Steps>
+
+The last generated QR is saved in the browser's local storage so it persists across page refreshes.

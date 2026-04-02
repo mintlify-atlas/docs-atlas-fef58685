@@ -1,0 +1,151 @@
+---
+title: "Authentication API Overview"
+description: "How authentication works in the GFG BVCOE API: JWT tokens, cookie-based sessions, and a full endpoint reference."
+---
+
+## Base URL
+
+```
+https://<your-render-service>.onrender.com/api/v1/auth
+```
+
+<Note>
+  The backend is deployed on Render. Replace `<your-render-service>` with your actual Render service subdomain. In local development, use `http://localhost:8080/api/v1/auth`. Cold-start latency may apply on the first request after a period of inactivity.
+</Note>
+
+## How authentication works
+
+The API uses **JWT tokens** signed with a server secret. A token is issued on both `signup` and `login` and delivered in two ways simultaneously:
+
+1. **HTTP-only cookie** — the server sets a `Token` cookie. Browsers send it automatically on every subsequent request to the same origin (or cross-origin when `credentials: "include"` is used). The cookie is `httpOnly`, `secure` in production, and `sameSite: "none"` in production / `"lax"` in development.
+2. **Response body** — the token is also returned as `token` in the JSON response body, so non-browser clients can store and forward it manually.
+
+Token lifetime is **1 year** from issuance.
+
+### Passing the token on authenticated requests
+
+<Tabs>
+  <Tab title="Cookie (browser)">
+    Browsers that received the `Token` cookie will send it automatically. No extra header needed.
+  </Tab>
+  <Tab title="Authorization header">
+    ```bash
+    Authorization: Bearer <token>
+    ```
+
+    The middleware checks `req.cookies.Token` first, then falls back to `req.headers.authorization?.split(" ")[1]`.
+  </Tab>
+</Tabs>
+
+### Signup restriction
+
+Only email addresses that have been pre-approved for a specific department can register. An OTP must be verified before account creation succeeds. See [Signup & OTP](/api/auth/signup) for the full flow.
+
+---
+
+## Endpoint reference
+
+| Method | Path | Auth required | Description |
+|--------|------|:---:|-------------|
+| `POST` | `/sendotp` | — | Send a 6-digit OTP to the provided email |
+| `GET` | `/allow-autofill` | — | Mark OTP as approved for autofill (called from the email link) |
+| `GET` | `/otp-for-autofill` | — | Poll for autofill OTP after the user clicks the email link |
+| `POST` | `/signup` | — | Create a new account (requires valid OTP) |
+| `POST` | `/login` | — | Authenticate and receive a JWT token |
+| `POST` | `/logout` | — | Clear the `Token` cookie |
+| `GET` | `/me` | ✓ | Get the currently authenticated user |
+| `PUT` | `/profile` | ✓ | Update profile fields |
+| `POST` | `/profile/avatar` | ✓ | Upload a new avatar image |
+| `POST` | `/forgot-password` | — | Request a password-reset email |
+| `POST` | `/reset-password` | — | Reset password with a reset token |
+| `POST` | `/changepassword` | ✓ | Change password while logged in |
+| `GET` | `/search-people` | ✓ | Search users, team members, and predefined profiles |
+| `GET` | `/all-users` | ✓ Admin | Get all registered users |
+| `GET` | `/all-people` | ✓ | Get all users, predefined profiles, and team members |
+| `POST` | `/send-signup-invite` | ✓ | Email a signup invitation to a predefined profile |
+| `DELETE` | `/account` | ✓ | Delete the authenticated user's account |
+| `GET` | `/signup-config` | ✓ Admin | List signup-allowed emails per department |
+| `POST` | `/signup-config/add` | ✓ Admin | Add an email to the allowed list |
+| `POST` | `/signup-config/remove` | ✓ Admin | Remove an email from the allowed list |
+
+<Info>
+  "Admin" in the table above means the request must come from an account with `accountType` of `ADMIN`, `Chairperson`, or `Vice-Chairperson`. Requests from any other department will receive a `403 Forbidden` response.
+</Info>
+
+---
+
+## Account types
+
+The `accountType` field on every user is one of the following enum values:
+
+| Value | Description |
+|-------|-------------|
+| `ADMIN` | Full administrative access |
+| `Chairperson` | Society Chairperson (dashboard + admin access) |
+| `Vice-Chairperson` | Society Vice-Chairperson (dashboard + admin access) |
+| `Social Media and Promotion` | Department member |
+| `Technical` | Department member |
+| `Event Management` | Department member |
+| `Public Relation and Outreach` | Department member |
+| `Design` | Department member |
+| `Content and Documentation` | Department member |
+| `Photography and Videography` | Department member |
+| `Sponsorship and Marketing` | Department member |
+
+---
+
+## Error responses
+
+### 401 Unauthorized
+
+Returned when no token is present or the token is invalid/expired.
+
+```json
+{
+  "success": false,
+  "message": "Missing token."
+}
+```
+
+```json
+{
+  "success": false,
+  "message": "Invalid or expired token.",
+  "error": "jwt expired"
+}
+```
+
+### 403 Forbidden
+
+Returned when the token is valid but the account lacks the required role.
+
+```json
+{
+  "success": false,
+  "message": "Dashboard access is limited to Faculty Incharge, Chairperson and Vice-Chairperson."
+}
+```
+
+### 400 Bad Request
+
+Returned when required fields are missing or validation fails.
+
+```json
+{
+  "success": false,
+  "message": "All fields are required."
+}
+```
+
+---
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Signup & OTP" icon="user-plus" href="/api/auth/signup">
+    Full signup flow: request OTP, optional autofill, create account.
+  </Card>
+  <Card title="Login & Session" icon="lock" href="/api/auth/login">
+    Login, session management, password reset, and change password.
+  </Card>
+</CardGroup>

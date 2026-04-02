@@ -1,0 +1,85 @@
+{
+  "projectType": "saas",
+  "projectName": "GFG BVCOE",
+  "projectDescription": "Official GeeksforGeeks BVCOE chapter website with role-based dashboards, event management, OTP authentication, and faculty-controlled access for society members.",
+  "theme": "almond",
+  "primaryColor": "#257b6a",
+  "lightColor": "#97d0c1",
+  "darkColor": "#e7f0f0",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "getting-started/local-setup", "getting-started/environment-variables"]
+          },
+          {
+            "group": "Features",
+            "pages": ["features/authentication", "features/event-management", "features/dashboards", "features/society-management"]
+          },
+          {
+            "group": "Roles & Permissions",
+            "pages": ["roles/overview", "roles/faculty-incharge", "roles/leadership", "roles/departments"]
+          },
+          {
+            "group": "Contributing",
+            "pages": ["contributing/guide", "contributing/tech-stack"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": ["api/auth/overview", "api/auth/signup", "api/auth/login"]
+          },
+          {
+            "group": "Events",
+            "pages": ["api/events/overview", "api/events/manage", "api/events/upload-link"]
+          },
+          {
+            "group": "Team & Society",
+            "pages": ["api/team/overview", "api/activity-logs"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "OTP-based signup restricted to pre-approved email IDs with auto-fill support",
+    "Role-based dashboards for Faculty Incharge, Chairperson, Event Management, and Departments",
+    "Full event management portal with creation, editing, scheduling, and soft/force delete",
+    "Public upload links with 12-hour expiry for temporary collaborators",
+    "Automated upcoming event display and date-based removal from homepage",
+    "Safe deletion with 10-day recovery window before permanent deletion",
+    "Society member management with PDF/Excel export by department or full society",
+    "Complete activity log tracking for all user actions",
+    "Real-time online user presence via Socket.IO",
+    "Cloudinary integration for automated media storage and cleanup"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/auth/sendotp",
+    "POST /api/v1/auth/signup",
+    "POST /api/v1/auth/login",
+    "POST /api/v1/auth/logout",
+    "GET /api/v1/auth/me",
+    "PUT /api/v1/auth/profile",
+    "POST /api/v1/auth/profile/avatar",
+    "POST /api/v1/auth/forgot-password",
+    "POST /api/v1/auth/reset-password",
+    "GET /api/v1/events",
+    "POST /api/v1/events",
+    "PUT /api/v1/events/:id",
+    "DELETE /api/v1/events/:id",
+    "DELETE /api/v1/events/:id/force",
+    "POST /api/v1/events/upload-link",
+    "GET /api/v1/events/upcoming",
+    "POST /api/v1/events/upcoming",
+    "GET /api/v1/activity-logs",
+    "GET /api/v1/team",
+    "GET /api/v1/dashboards"
+  ]
+}

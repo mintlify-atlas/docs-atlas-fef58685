@@ -1,0 +1,221 @@
+---
+title: "Activity Logs"
+description: "Query the audit trail of actions performed by society members, including event uploads, team changes, invite link operations, and permission updates."
+---
+
+The Activity Logs API provides an audit trail of actions taken by authenticated users. It records team management operations, event uploads and edits, invite link lifecycle events, and other significant changes. Only society leadership can read logs.
+
+<Note>
+  All endpoints require a valid JWT sent as a `Token` cookie or as `Authorization: Bearer <token>`. The `canAccessDashboard` middleware additionally restricts access to `ADMIN`, `Chairperson`, and `Vice-Chairperson`.
+</Note>
+
+---
+
+## What gets logged
+
+The `logActivity` utility is called inside controller functions whenever a significant action succeeds. The following actions are currently recorded:
+
+| `action` value | `category` | Triggered by |
+|---|---|---|
+| `event_create` | `event` | `POST /api/v1/events` |
+| `event_update` | `event` | `PUT /api/v1/events/:id` |
+| `event_schedule_delete` | `event` | `DELETE /api/v1/events/:id` |
+| `event_cancel_delete` | `event` | `PATCH /api/v1/events/:id/cancel-delete` |
+| `event_force_delete` | `event` | `DELETE /api/v1/events/:id/force` |
+| `event_upload_link_create` | `event` | `POST /api/v1/events/upload-link` |
+| `event_upload_link_suspend` | `event` | `DELETE /api/v1/events/upload-link/:token` |
+| `upcoming_event_create` | `event` | `POST /api/v1/events/upcoming` |
+| `upcoming_event_update` | `event` | `PUT /api/v1/events/upcoming/:id` |
+| `upcoming_event_delete` | `event` | `DELETE /api/v1/events/upcoming/:id` |
+| `event_upload_permission_add` | `permission` | Add event upload department |
+| `event_upload_permission_remove` | `permission` | Remove event upload department |
+| `force_delete_permission_add` | `permission` | Grant force-delete to department |
+| `force_delete_permission_remove` | `permission` | Revoke force-delete from department |
+| `team_member_add` | `team` | `POST /api/v1/team/members` |
+| `team_member_update` | `team` | `PUT /api/v1/team/members/:id` |
+| `team_member_delete` | `team` | `DELETE /api/v1/team/members/:id` |
+| `invite_link_create` | `invite_link` | `POST /api/v1/team/invite-link` |
+| `invite_link_suspend` | `invite_link` | `DELETE /api/v1/team/invite-link/:token` |
+
+---
+
+## Endpoints
+
+Base path: `/api/v1/activity-logs`
+
+| Method | Path | Auth | Role |
+|--------|------|------|------|
+| `GET` | `/:userId` | Required | `ADMIN`, `Chairperson`, `Vice-Chairperson` |
+
+---
+
+### GET /api/v1/activity-logs/:userId
+
+Returns the activity log entries for a specific user, sorted by most recent first. Results are limited to the 500 most recent entries.
+
+<ParamField path="userId" type="string" required>
+  MongoDB `_id` of the user whose logs to retrieve.
+</ParamField>
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+<ResponseField name="data" type="object[]" required>
+  Array of ActivityLog documents, ordered by `createdAt` descending. See the [ActivityLog model](#activitylog-model) for field details.
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET https://your-backend.onrender.com/api/v1/activity-logs/663f1a2b3c4d5e6f7a8b9c0d \
+  -H "Authorization: Bearer <token>"
+```
+
+```json 200 response
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "665b2c3d4e5f6a7b8c9d0e1f",
+      "userId": "663f1a2b3c4d5e6f7a8b9c0d",
+      "action": "team_member_add",
+      "category": "team",
+      "details": {
+        "department": "Technical",
+        "email": "priya@example.com",
+        "name": "Priya Sharma"
+      },
+      "targetId": "664a1b2c3d4e5f6a7b8c9d0e",
+      "targetType": "TeamMember",
+      "createdAt": "2024-05-19T10:30:00.000Z",
+      "updatedAt": "2024-05-19T10:30:00.000Z"
+    },
+    {
+      "_id": "665b2c3d4e5f6a7b8c9d0e20",
+      "userId": "663f1a2b3c4d5e6f7a8b9c0d",
+      "action": "invite_link_create",
+      "category": "invite_link",
+      "details": {
+        "department": "Technical"
+      },
+      "targetId": "",
+      "targetType": "TeamInviteLink",
+      "createdAt": "2024-05-18T14:00:00.000Z",
+      "updatedAt": "2024-05-18T14:00:00.000Z"
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+**Error responses:**
+
+| Status | Condition |
+|--------|-----------|
+| `401` | Missing or invalid token. |
+| `403` | Authenticated user is not `ADMIN`, `Chairperson`, or `Vice-Chairperson`. |
+| `500` | Server error while querying the database. |
+
+---
+
+## Access control
+
+Activity logs are protected by two middleware layers applied to every route in this router:
+
+1. **`auth`** — verifies the JWT and populates `req.user`. Returns `401` if the token is absent or invalid.
+2. **`canAccessDashboard`** — checks that `req.user.accountType` is one of `ADMIN`, `Chairperson`, or `Vice-Chairperson`. Returns `403` with message `"Dashboard access is limited to Faculty Incharge, Chairperson and Vice-Chairperson."` for all other roles.
+
+Department heads and executive members cannot read activity logs even for their own `userId`.
+
+---
+
+## ActivityLog model
+
+Logs are stored in the `activitylogs` collection. A compound index on `{ userId: 1, createdAt: -1 }` makes per-user queries with time ordering efficient.
+
+<ResponseField name="_id" type="string" required>
+  MongoDB ObjectId.
+</ResponseField>
+<ResponseField name="userId" type="string" required>
+  ObjectId reference to the `User` who performed the action. Required. Indexed.
+</ResponseField>
+<ResponseField name="action" type="string" required>
+  Machine-readable action identifier (e.g. `"team_member_add"`, `"invite_link_create"`, `"invite_link_suspend"`, `"team_member_update"`, `"team_member_delete"`).
+</ResponseField>
+<ResponseField name="category" type="string" required>
+  Grouping for the action type (e.g. `"team"`, `"invite_link"`).
+</ResponseField>
+<ResponseField name="details" type="object">
+  Free-form object with context-specific data about the action. Contents vary by action. Examples:
+
+  - `event_create`: `{ title, galleryCount }`
+  - `event_update`: `{ title, imagesAdded, imagesRemoved }`
+  - `event_schedule_delete` / `event_force_delete`: `{ title }`
+  - `event_upload_permission_add` / `remove`: `{ department }`
+  - `upcoming_event_create` / `update` / `delete`: `{ title }`
+  - `team_member_add`: `{ department, email, name }`
+  - `team_member_update`: `{ department, memberId }`
+  - `team_member_delete`: `{ department, email, name }`
+  - `invite_link_create` / `invite_link_suspend`: `{ department }`
+</ResponseField>
+<ResponseField name="targetId" type="string">
+  String representation of the MongoDB `_id` of the affected resource (e.g. a `TeamMember` ID). Empty string when not applicable.
+</ResponseField>
+<ResponseField name="targetType" type="string">
+  Model name of the affected resource (e.g. `"TeamMember"`, `"TeamInviteLink"`). Empty string when not applicable.
+</ResponseField>
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of when the action occurred.
+</ResponseField>
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp.
+</ResponseField>
+
+---
+
+## Example: reading all logs for a user
+
+<Steps>
+  <Step title="Obtain a society-role JWT">
+    Log in as `ADMIN`, `Chairperson`, or `Vice-Chairperson` via `POST /api/v1/auth/login`.
+
+    ```bash
+    curl -X POST https://your-backend.onrender.com/api/v1/auth/login \
+      -H "Content-Type: application/json" \
+      -d '{ "email": "chair@example.com", "password": "••••••••" }'
+    ```
+
+    Copy the `token` field from the response.
+  </Step>
+
+  <Step title="Find the target user's ID">
+    Use `GET /api/v1/auth/all-users` to list all users and identify the target `_id`.
+
+    ```bash
+    curl -X GET https://your-backend.onrender.com/api/v1/auth/all-users \
+      -H "Authorization: Bearer <token>"
+    ```
+  </Step>
+
+  <Step title="Fetch activity logs">
+    Pass the user `_id` as the path parameter.
+
+    ```bash
+    curl -X GET https://your-backend.onrender.com/api/v1/activity-logs/663f1a2b3c4d5e6f7a8b9c0d \
+      -H "Authorization: Bearer <token>"
+    ```
+
+    The response contains up to 500 log entries sorted newest first.
+  </Step>
+</Steps>
+
+---
+
+## Pagination
+
+The current implementation returns the 500 most recent entries in a single response. There is no cursor- or offset-based pagination. If you need to work with a large log, filter client-side by `action`, `category`, or `createdAt`.
+
+<Note>
+  The MongoDB index `{ userId: 1, createdAt: -1 }` means queries are efficient even as the log grows, but the 500-entry hard limit is enforced in the controller.
+</Note>

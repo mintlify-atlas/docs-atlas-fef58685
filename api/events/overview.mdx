@@ -1,0 +1,104 @@
+---
+title: "Events API Overview"
+description: "Complete reference for all endpoints under /api/v1/events — creating, managing, soft-deleting, and publishing events for GFG BVCOE."
+---
+
+## Base path
+
+All endpoints in this group are mounted at:
+
+```
+/api/v1/events
+```
+
+---
+
+## Endpoint index
+
+| Method   | Path                              | Auth required                        | Description                                           |
+| -------- | --------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| `GET`    | `/upcoming`                       | None (public)                        | List upcoming events visible on the website           |
+| `GET`    | `/upcoming/import-pool`           | Auth + event upload access           | List upcoming + recently-removed rows for import      |
+| `GET`    | `/`                               | None (public)                        | List all published events                             |
+| `GET`    | `/:id`                            | None (public)                        | Fetch a single event by MongoDB `_id`                 |
+| `POST`   | `/`                               | Optional auth                        | Create a new event (auth logs the actor)              |
+| `PUT`    | `/:id`                            | Auth + event upload access           | Update an existing event's fields and gallery         |
+| `DELETE` | `/:id`                            | Auth + event upload access           | Soft delete — schedules removal 10 days out           |
+| `PATCH`  | `/:id/cancel-delete`              | Auth + event upload access           | Cancel a scheduled deletion                           |
+| `DELETE` | `/:id/force`                      | Auth + event upload access + force-delete permission | Permanently delete the event right now |
+| `POST`   | `/upload-link`                    | Auth + event upload access           | Generate a 12-hour public upload link                 |
+| `DELETE` | `/upload-link/:token`             | Auth + event upload access           | Revoke (suspend) a public upload link                 |
+| `GET`    | `/upload-by-link/:token`          | None (public)                        | Validate whether an upload link is still active       |
+| `POST`   | `/upload-by-link/:token`          | None (public)                        | Create an event through a public upload link          |
+| `GET`    | `/upload-allowed`                 | Auth + event upload access + manage config permission | List departments allowed to upload events |
+| `GET`    | `/force-delete-allowed`           | Auth + event upload access           | Check / list force-delete permissions                 |
+| `POST`   | `/upcoming`                       | Auth + event upload access           | Create an upcoming event                              |
+| `PUT`    | `/upcoming/:id`                   | Auth + event upload access           | Update an upcoming event                              |
+| `DELETE` | `/upcoming/:id`                   | Auth + event upload access           | Soft-remove an upcoming event (30-day retention)      |
+
+---
+
+## Soft delete vs. force delete
+
+Events support two distinct deletion flows to prevent accidental data loss.
+
+### Soft delete (`DELETE /:id`)
+
+Calling `DELETE /api/v1/events/:id` does **not** remove the document immediately. Instead, it stamps the event with a `scheduledDeleteAt` timestamp set **10 days in the future**. The event remains in the database and continues to appear in the management view (`?manage=1`), but is hidden from the public listing.
+
+The actual deletion — including removal of all gallery images and videos from Cloudinary — happens lazily the next time `GET /api/v1/events` is called and the window has elapsed.
+
+You can undo a soft delete at any time before the window expires using `PATCH /:id/cancel-delete`, which clears `scheduledDeleteAt` back to `null`.
+
+### Force delete (`DELETE /:id/force`)
+
+Force delete bypasses the 10-day window and permanently removes the event and all its Cloudinary assets immediately. This action is irreversible.
+
+<Warning>
+Force delete is irreversible. All gallery images and videos stored in Cloudinary are deleted immediately along with the database record. Use soft delete unless you are certain the event should be purged immediately.
+</Warning>
+
+---
+
+## Upload permission system
+
+Access to write operations (create, update, delete, generate upload links) is gated by a two-layer permission model stored in the `EventUploadConfig` collection.
+
+### Event upload access
+
+The following account types always have upload access — they are hard-coded as core roles and cannot be removed:
+
+- `ADMIN` (Faculty Incharge)
+- `Chairperson`
+- `Vice-Chairperson`
+- `Event Management`
+
+Additional departments can be granted access dynamically via the `/upload-allowed/add` endpoint. Only core role members can modify this list.
+
+### Force-delete access
+
+Force-delete access has a separate, stricter allowlist. Core roles that always have force-delete permission:
+
+- `ADMIN` (Faculty Incharge)
+- `Chairperson`
+- `Vice-Chairperson`
+
+Additional departments can be granted force-delete permission via `/force-delete-allowed/add`. Only the three core force-delete roles can modify this list.
+
+<Note>
+Having event upload access does **not** automatically grant force-delete permission. The two allowlists are independent and stored under separate `configKey` values (`event-upload-allowed` and `event-force-delete-allowed`).
+</Note>
+
+### How middleware checks work
+
+Every protected route passes the authenticated user's `accountType` against the combined list (core roles + any `extraAllowedDepartments` from the database). If the account type is not in the list, the server responds with `403 Forbidden`.
+
+---
+
+## Upcoming events
+
+Upcoming events are a separate collection (`UpcomingEvent`) used to advertise future events on the website before they have taken place. They are distinct from the main `Event` collection (which holds past event recaps with gallery images).
+
+When a past-dated upcoming event is fetched, it is automatically hidden from the public list and enters a **30-day soft-retention window**. After 30 days its poster image is deleted from Cloudinary and the document is purged from the database.
+
+The `/upcoming/import-pool` endpoint (auth-gated) returns both active upcoming events and those still within the retention window, so authorised users can import details when uploading the corresponding recap event.

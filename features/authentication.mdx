@@ -1,0 +1,117 @@
+---
+title: "Authentication"
+description: "How to sign up, log in, reset your password, and what happens to your profile when you first join the GFG BVCOE platform."
+---
+
+Accessing the GFG BVCOE platform requires a verified account. Signup is not open to the public — only email addresses that have been pre-approved by the Faculty Incharge can create an account.
+
+<Note>
+  Your email must be added to the allowed list for your department before you can sign up. Contact the Faculty Incharge or Chairperson if you believe your email should be registered.
+</Note>
+
+## Signing up
+
+Signup happens at [gfg-bvcoe.com/signup](https://www.gfg-bvcoe.com/signup). The process is split into two steps: first your email is verified via OTP, then you complete your account details.
+
+<Steps>
+  <Step title="Enter your email and department">
+    Go to `/signup` and enter your institutional email address. Select your department from the dropdown — departments include Technical, Event Management, Design, Social Media and Promotion, Content and Documentation, Photography and Videography, Public Relation and Outreach, and Sponsorship and Marketing.
+
+    Click **Send OTP**. If your email is not on the allowed list for that department, you will receive an error. Only pre-approved emails can proceed.
+  </Step>
+  <Step title="Verify with OTP">
+    A 6-digit verification code is sent to your email via Brevo. Enter the code in the OTP input on the page.
+
+    You can resend the OTP after a **5-minute cooldown**. If you need to change your email or department, use the **Back** button to return to step 1.
+
+    <Tip>
+      Check the **Auto-Fill OTP** feature described below — it can fill the code for you automatically.
+    </Tip>
+  </Step>
+  <Step title="Complete your account details">
+    Once the OTP step is reached, fill in your first name, last name, and a password (with confirmation). Click **Create account**.
+  </Step>
+  <Step title="Profile auto-generation">
+    After your account is created, the platform immediately fetches and populates your profile. A loading overlay appears with a status message such as "Fetching details…" while your profile photo and predefined details are pulled from the database. When complete, you are redirected to the homepage and logged in.
+  </Step>
+</Steps>
+
+### Auto-Fill OTP
+
+The OTP email from Brevo contains a special **auto-fill link**. When you click that link in your email:
+
+1. The backend detects that you clicked the link (via polling every second on the signup page).
+2. The OTP is automatically typed into the 6-digit input field on the open signup tab, digit by digit, with a visual animation.
+3. A success toast — "OTP autofilled." — confirms the fill completed.
+
+You do not need to manually copy the code. If you prefer, you can still type the code yourself; the auto-fill is optional.
+
+---
+
+## Logging in
+
+<Steps>
+  <Step title="Go to /login">
+    Navigate to `/login` and enter your registered email address and password.
+  </Step>
+  <Step title="Sign in">
+    Click **Sign in**. Use the eye icon to toggle password visibility. On success you are redirected to the homepage.
+  </Step>
+</Steps>
+
+If your credentials are wrong, an error toast appears. Check that your email and password are correct. If you have forgotten your password, use the **Forgot password?** link on the login page.
+
+---
+
+## Resetting your password
+
+<Steps>
+  <Step title="Go to Forgot password">
+    On the login page, click **Forgot password?** (or navigate directly to `/forgot-password`).
+  </Step>
+  <Step title="Enter your email">
+    Type your registered email address and click **Send reset link**. The reset link expires in **1 hour**.
+
+    The page shows: *"If an account exists with this email, you will receive a reset link."* — the same message is shown whether or not the email exists, for security.
+  </Step>
+  <Step title="Check your inbox">
+    Open the email from GFG BVCOE and click the reset link. You are taken to a page where you can set a new password. Check your spam folder if the email does not arrive.
+  </Step>
+</Steps>
+
+---
+
+## Profile auto-generation on signup
+
+When you complete signup, the platform does more than create a blank account. MongoDB contains **predefined profile mappings** keyed to your email address. During the post-signup enrichment step:
+
+- Your **profile photo** is fetched and attached to your account automatically.
+- Pre-filled details such as branch, year, position, and role timeline entries are loaded into your profile.
+
+This means your profile page at `/profile` will already show relevant information the first time you open it, without requiring manual entry for fields that are part of the predefined data.
+
+<Info>
+  Predefined profile data is maintained by the development team. If your photo or pre-filled details are incorrect, contact the Lead Developer or Faculty Incharge.
+</Info>
+
+---
+
+## Roles and account types
+
+Every account is assigned one of the following `accountType` values at signup, based on the department you select:
+
+| Account Type | Display Name |
+|---|---|
+| `ADMIN` | Faculty Incharge |
+| `Chairperson` | Chairperson |
+| `Vice-Chairperson` | Vice-Chairperson |
+| `Technical` | Technical |
+| `Event Management` | Event Management |
+| `Design` | Design |
+| `Social Media and Promotion` | Social Media and Promotion |
+| `Content and Documentation` | Content and Documentation |
+| `Photography and Videography` | Photography and Videography |
+| `Public Relation and Outreach` | Public Relation and Outreach |
+| `Sponsorship and Marketing` | Sponsorship and Marketing |
+
+Your role determines which dashboards and features you can access across the platform.

@@ -1,0 +1,114 @@
+---
+title: "Faculty Incharge"
+description: "The highest-privilege role in GFG BVCOE. The Faculty Incharge controls signup access, department permissions, society data exports, activity logs, and force-delete grants."
+---
+
+The Faculty Incharge (`ADMIN` account type) is the only role with access to the dedicated Faculty Dashboard at `/dashboard`. Every other administrative capability available to Chairperson and Vice-Chairperson is also available here, but several features are exclusive to this role.
+
+<Note>
+  Faculty Incharge, Chairperson, and Vice-Chairperson together form the **society roles** tier. Only accounts in this tier can access the Dashboard and manage society-wide configuration.
+</Note>
+
+## Accessing the Faculty Dashboard
+
+Navigate to `/dashboard` after logging in. If your account type is not `ADMIN` you will be redirected to the homepage automatically — this route is gated on the server by the `isAdmin` middleware.
+
+## Access control — signup allow-list
+
+The Faculty Incharge decides which email addresses are permitted to sign up and which department they belong to.
+
+<Steps>
+  <Step title="Open the Dashboard">
+    Go to `/dashboard`. The page shows one card per department: Faculty Incharge, Chairperson, Vice-Chairperson, Social Media and Promotion, Technical, Event Management, Public Relation and Outreach, Design, Content and Documentation, Photography and Videography, and Sponsorship and Marketing.
+  </Step>
+  <Step title="Add an email">
+    Inside the department card you want to allow, type the member's full email address into the **Add email address** input field and press **Add** (or hit Enter). The email is stored in lowercase. A success toast confirms the addition.
+  </Step>
+  <Step title="Remove an email">
+    Each allowed email is shown as a tag inside the department card. Click the **×** button on the tag to remove it. The member will no longer be able to create a new account, though existing accounts are not deleted automatically.
+  </Step>
+</Steps>
+
+<Warning>
+  Removing an email from the allow-list does not delete the existing user account — it only prevents future signups with that email. To remove an active member's access, their account must be deleted separately.
+</Warning>
+
+## Department-wise dashboard access
+
+Beyond signup config, the Faculty Incharge can control which additional departments can see a given department's dashboard section. This is separate from the event upload permission.
+
+<Steps>
+  <Step title="Navigate to a department dashboard's settings">
+    In the sidebar, open the department whose access list you want to edit and select **Departments allowed**. The page shows two lists: **Always allowed** (the society roles plus the department itself — these cannot be removed) and **Additionally allowed** (departments you have explicitly added).
+  </Step>
+  <Step title="Add a department">
+    Use the **Select department** dropdown to pick a department and click **Add**. That department will now see the target dashboard in their navigation menu.
+  </Step>
+  <Step title="Remove a department">
+    In the **Additionally allowed** list, click **Remove** next to the department you want to revoke. The change takes effect on their next page load.
+  </Step>
+</Steps>
+
+## Society management
+
+The Faculty Incharge can view and export data about every society member.
+
+<CardGroup cols={2}>
+  <Card title="Full member list" icon="list-ul">
+    Open the **Manage Society** dropdown from the sidebar to view a complete list of all society members across every department.
+  </Card>
+  <Card title="Department-wise lists" icon="folder-tree">
+    Filter the view to a single department to see only members belonging to that department.
+  </Card>
+  <Card title="Export as PDF" icon="file-pdf">
+    Download the current member list (full society or a single department) as a formatted PDF document.
+  </Card>
+  <Card title="Export as Excel" icon="file-excel">
+    Download the same data as an Excel spreadsheet for offline analysis or record-keeping.
+  </Card>
+</CardGroup>
+
+## Activity logs
+
+The Faculty Incharge can view the complete action history for any user in the society.
+
+Tracked actions include:
+
+- **Event uploads** (`event_create`, `upcoming_event_create`)
+- **Event edits** (`event_update`, `upcoming_event_update`)
+- **Event deletions** (`event_schedule_delete`, `upcoming_event_delete`, `event_force_delete`, `event_cancel_delete`)
+- **Upload link actions** (`event_upload_link_create`, `event_upload_link_suspend`)
+- **Permission changes** (`event_upload_permission_add`, `event_upload_permission_remove`, `force_delete_permission_add`, `force_delete_permission_remove`)
+- **Signup config changes** (`signup_config_add`, `signup_config_remove`)
+
+<Tip>
+  To look up a specific member's history, find them in the member list and open their activity log. Logs are returned in reverse chronological order, most recent first, up to 500 entries per user.
+</Tip>
+
+## Force delete
+
+Force delete bypasses the normal 10-day soft-delete window and permanently removes an event immediately, including all associated Cloudinary images and videos.
+
+**Faculty Incharge, Chairperson, and Vice-Chairperson always have force-delete access** — this cannot be revoked. The Faculty Incharge can also grant force-delete access to additional departments:
+
+<Steps>
+  <Step title="Open Force Delete permissions">
+    From the event management area, navigate to the Force Delete permissions panel.
+  </Step>
+  <Step title="Add a department">
+    Select the department from the dropdown and click **Add**. That department can now permanently delete events without the 10-day recovery period.
+  </Step>
+  <Step title="Remove a department">
+    Click **Remove** next to a department in the additionally-allowed list. Their force-delete access is revoked immediately.
+  </Step>
+</Steps>
+
+<Warning>
+  Force-deleted events are gone permanently. There is no recovery window. Only grant this permission to departments that have a genuine operational need for it.
+</Warning>
+
+## Event upload permissions
+
+The Faculty Incharge can also extend event upload access (the ability to reach `/uploadevent`) to departments that are not in the core list. The core list — Faculty Incharge, Chairperson, Vice-Chairperson, and Event Management — cannot be removed.
+
+To grant event upload access to an additional department, use the **Event Upload Permissions** panel (available to society roles and the Event Management department) and add the desired department from the dropdown.

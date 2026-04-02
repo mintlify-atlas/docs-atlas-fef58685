@@ -1,0 +1,79 @@
+---
+title: "Chairperson & Vice-Chairperson"
+description: "The Chairperson and Vice-Chairperson have near-identical capabilities to the Faculty Incharge, with the sole exception of the Faculty Dashboard."
+---
+
+## Society leadership tier
+
+GFG BVCOE has two distinct leadership tiers that share many capabilities but differ in one critical area: access to the Faculty Dashboard at `/dashboard`.
+
+| Feature | Faculty Incharge | Chairperson | Vice-Chairperson |
+|---|---|---|---|
+| Faculty Dashboard (`/dashboard`) | Yes | No | No |
+| Manage signup allow-lists | Yes | Yes | Yes |
+| Manage department dashboard access | Yes | Yes | Yes |
+| Upload / edit / delete events | Yes | Yes | Yes |
+| View society members | Yes | Yes | Yes |
+| View activity logs (any user) | Yes | Yes | Yes |
+| Force delete (always on) | Yes | Yes | Yes |
+| Grant force-delete to departments | Yes | Yes | Yes |
+| Grant event upload to departments | Yes | Yes | Yes |
+| Export society data (PDF / Excel) | Yes | Yes | Yes |
+
+<Info>
+  Chairperson and Vice-Chairperson are part of the **society roles** tier (`SOCIETY_ROLES = ["ADMIN", "Chairperson", "Vice-Chairperson"]`). All three roles share access to the dashboard signup configuration page and can manage department access lists.
+</Info>
+
+---
+
+## Chairperson
+
+The Chairperson is the highest elected leadership role in the society. They have every operational capability of the Faculty Incharge with the sole exception that they cannot access the Faculty Dashboard at `/dashboard`.
+
+### What you can do
+
+<CardGroup cols={2}>
+  <Card title="Event management" icon="calendar-plus">
+    Upload upcoming events and post-event content with images and videos, edit existing events, delete events (soft-delete with 10-day recovery), and force-delete events permanently.
+  </Card>
+  <Card title="Society members" icon="users">
+    View the complete society member list and filter by department. Export data as PDF or Excel.
+  </Card>
+  <Card title="Activity logs" icon="clock-rotate-left">
+    View the full activity history for any society member — including uploads, edits, deletions, and permission changes.
+  </Card>
+  <Card title="Permission management" icon="sliders">
+    Add or remove departments from the event upload allowed list and the force-delete allowed list. Manage which departments can access a given department's dashboard.
+  </Card>
+  <Card title="Signup config" icon="envelope-circle-check">
+    Add and remove email addresses from the signup allow-list for every department, via the Dashboard page.
+  </Card>
+  <Card title="Public upload link" icon="link">
+    Generate a time-limited public upload link (valid for 12 hours) so volunteers or external contributors can submit event details without a dashboard account. You can also suspend an active link at any time.
+  </Card>
+</CardGroup>
+
+---
+
+## Vice-Chairperson
+
+The Vice-Chairperson holds an identical set of capabilities to the Chairperson. Both roles appear in the same server-side `SOCIETY_ROLES` list and are granted the same middleware permissions throughout the application.
+
+<Note>
+  There is no feature available to the Chairperson that is unavailable to the Vice-Chairperson, and vice versa. The distinction between these two roles is organizational, not technical.
+</Note>
+
+---
+
+## Force delete vs. soft delete
+
+Understanding the two deletion modes is important for all leadership roles.
+
+<AccordionGroup>
+  <Accordion title="Soft delete (standard)">
+    When you delete an event using the standard delete action, the event disappears from the public Homepage and Events page immediately. The record remains in the database for **10 days**, during which it can be restored using the cancel-deletion action. After 10 days the event and all its Cloudinary assets are permanently purged automatically.
+  </Accordion>
+  <Accordion title="Force delete (immediate permanent deletion)">
+    Force delete removes the event from the database and deletes all associated Cloudinary images and videos instantly. There is no recovery window. Faculty Incharge, Chairperson, and Vice-Chairperson always have force-delete access. Other roles require explicit permission from leadership.
+  </Accordion>
+</AccordionGroup>

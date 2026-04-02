@@ -1,0 +1,602 @@
+---
+title: "Create & Manage Events"
+description: "Detailed reference for creating, reading, updating, and deleting events in the GFG BVCOE events system."
+---
+
+## Event data model
+
+Every event document stored in MongoDB has the following fields.
+
+<ResponseField name="_id" type="string" required>
+  MongoDB ObjectId for the event. Used as the `:id` path parameter in all single-event endpoints.
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  Event title displayed in listings and headings.
+</ResponseField>
+
+<ResponseField name="date" type="string" required>
+  Event date stored as a string (e.g. `"2024-03-15"`).
+</ResponseField>
+
+<ResponseField name="time" type="string" required>
+  Event time stored as a string (e.g. `"10:00 AM"`).
+</ResponseField>
+
+<ResponseField name="location" type="string" required>
+  Venue or location name.
+</ResponseField>
+
+<ResponseField name="category" type="string" required>
+  Event category (e.g. `"Workshop"`, `"Seminar"`, `"Hackathon"`).
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Short description displayed in event cards and listings.
+</ResponseField>
+
+<ResponseField name="modalDescription" type="string">
+  Extended description shown in the event detail modal. Defaults to `description` if not provided.
+</ResponseField>
+
+<ResponseField name="galleryImages" type="string[]" required>
+  Array of Cloudinary URLs for event photos and videos. At least one URL is required. Uploaded files are stored under the `gfg-events` Cloudinary folder with a 50 MB limit per file. Supported video extensions: `mp4`, `avi`, `mov`, `wmv`, `flv`, `mkv`, `webm`, `mpeg`, `mpg`, `3gp`, `m4v`.
+</ResponseField>
+
+<ResponseField name="speakers" type="object[]">
+  List of speakers.
+  <Expandable title="speaker object">
+    <ResponseField name="name" type="string">
+      Speaker's full name.
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      Speaker's title or role (e.g. `"Software Engineer at Google"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="agenda" type="string[]">
+  Ordered list of agenda items.
+</ResponseField>
+
+<ResponseField name="prerequisites" type="string[]">
+  Ordered list of prerequisites attendees should have.
+</ResponseField>
+
+<ResponseField name="targetAudience" type="string">
+  Description of who the event is for.
+</ResponseField>
+
+<ResponseField name="scheduledDeleteAt" type="string | null">
+  ISO timestamp. When set, the event will be automatically purged (including Cloudinary assets) after this date. `null` means the event is not scheduled for deletion.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO timestamp of document creation (added by Mongoose `timestamps`).
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO timestamp of last update (added by Mongoose `timestamps`).
+</ResponseField>
+
+---
+
+## GET /api/v1/events
+
+List all events. On every call the server first purges any events whose `scheduledDeleteAt` has elapsed (including their Cloudinary assets), then returns the remaining documents sorted newest-first.
+
+**Query parameters**
+
+<ParamField query="manage" type="string">
+  Pass `manage=1` to include events that are scheduled for deletion but not yet purged (i.e. `scheduledDeleteAt` is set but still in the future). Without this parameter only events with `scheduledDeleteAt: null` are returned.
+</ParamField>
+
+**Response**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+      "title": "Web Dev Workshop",
+      "date": "2024-03-15",
+      "time": "10:00 AM",
+      "location": "Seminar Hall A",
+      "category": "Workshop",
+      "description": "Hands-on session covering React and Node.js.",
+      "modalDescription": "Join us for a full-day hands-on workshop...",
+      "galleryImages": [
+        "https://res.cloudinary.com/demo/image/upload/gfg-events/sample.jpg"
+      ],
+      "speakers": [{ "name": "Priya Sharma", "title": "Backend Engineer" }],
+      "agenda": ["Introduction to React", "Building REST APIs with Node.js"],
+      "prerequisites": ["Basic JavaScript knowledge"],
+      "targetAudience": "3rd and 4th year CSE students",
+      "scheduledDeleteAt": null,
+      "createdAt": "2024-03-01T10:00:00.000Z",
+      "updatedAt": "2024-03-01T10:00:00.000Z"
+    }
+  ]
+}
+```
+
+<CodeGroup>
+
+```bash List all events (public)
+curl https://your-domain.com/api/v1/events
+```
+
+```bash Include events pending deletion (management view)
+curl https://your-domain.com/api/v1/events?manage=1 \
+  -H "Authorization: Bearer <token>"
+```
+
+</CodeGroup>
+
+---
+
+## GET /api/v1/events/:id
+
+Fetch a single event by its MongoDB ObjectId.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the event.
+</ParamField>
+
+**Response**
+
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "title": "Web Dev Workshop",
+    "date": "2024-03-15",
+    "time": "10:00 AM",
+    "location": "Seminar Hall A",
+    "category": "Workshop",
+    "description": "Hands-on session covering React and Node.js.",
+    "modalDescription": "Join us for a full-day hands-on workshop...",
+    "galleryImages": ["https://res.cloudinary.com/demo/image/upload/gfg-events/sample.jpg"],
+    "speakers": [],
+    "agenda": [],
+    "prerequisites": [],
+    "targetAudience": "",
+    "scheduledDeleteAt": null,
+    "createdAt": "2024-03-01T10:00:00.000Z",
+    "updatedAt": "2024-03-01T10:00:00.000Z"
+  }
+}
+```
+
+**Error responses**
+
+- `404` — No event with the given `_id` exists.
+- `500` — Database error.
+
+<CodeGroup>
+
+```bash Fetch a single event
+curl https://your-domain.com/api/v1/events/665f1a2b3c4d5e6f7a8b9c0d
+```
+
+</CodeGroup>
+
+---
+
+## POST /api/v1/events
+
+Create a new event. The request must be sent as `multipart/form-data` because gallery files are uploaded in the same request.
+
+Authentication is optional. If a valid JWT is present the actor is recorded in the activity log; anonymous submissions are accepted.
+
+**Required fields**
+
+<ParamField body="title" type="string" required>
+  Event title.
+</ParamField>
+
+<ParamField body="date" type="string" required>
+  Event date (e.g. `"2024-03-15"`).
+</ParamField>
+
+<ParamField body="time" type="string" required>
+  Event time (e.g. `"10:00 AM"`).
+</ParamField>
+
+<ParamField body="location" type="string" required>
+  Venue or location name.
+</ParamField>
+
+<ParamField body="category" type="string" required>
+  Event category.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Short description shown in listings.
+</ParamField>
+
+<ParamField body="gallery" type="file[]" required>
+  One or more image or video files. Files are uploaded to Cloudinary under `gfg-events/` with a 50 MB per-file limit. At least one file is required.
+</ParamField>
+
+**Optional fields**
+
+<ParamField body="modalDescription" type="string">
+  Extended description for the event detail view. Defaults to `description` if omitted.
+</ParamField>
+
+<ParamField body="targetAudience" type="string">
+  Plain-text description of the intended audience.
+</ParamField>
+
+<ParamField body="speakers" type="string">
+  JSON-encoded array of speaker objects: `[{"name": "...", "title": "..."}]`.
+</ParamField>
+
+<ParamField body="agenda" type="string">
+  JSON-encoded array of agenda items: `["Item 1", "Item 2"]`.
+</ParamField>
+
+<ParamField body="prerequisites" type="string">
+  JSON-encoded array of prerequisites: `["Basic JS", "Git"]`.
+</ParamField>
+
+**Response — 201 Created**
+
+```json
+{
+  "success": true,
+  "message": "Event created successfully",
+  "data": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "title": "Web Dev Workshop",
+    "date": "2024-03-15",
+    "time": "10:00 AM",
+    "location": "Seminar Hall A",
+    "category": "Workshop",
+    "description": "Hands-on session covering React and Node.js.",
+    "modalDescription": "Hands-on session covering React and Node.js.",
+    "galleryImages": ["https://res.cloudinary.com/demo/image/upload/gfg-events/sample.jpg"],
+    "speakers": [{ "name": "Priya Sharma", "title": "Backend Engineer" }],
+    "agenda": ["Introduction to React"],
+    "prerequisites": ["Basic JavaScript knowledge"],
+    "targetAudience": "3rd and 4th year CSE students",
+    "scheduledDeleteAt": null,
+    "createdAt": "2024-03-01T10:00:00.000Z",
+    "updatedAt": "2024-03-01T10:00:00.000Z"
+  }
+}
+```
+
+<CodeGroup>
+
+```bash Create event with gallery images
+curl -X POST https://your-domain.com/api/v1/events \
+  -H "Authorization: Bearer <token>" \
+  -F "title=Web Dev Workshop" \
+  -F "date=2024-03-15" \
+  -F "time=10:00 AM" \
+  -F "location=Seminar Hall A" \
+  -F "category=Workshop" \
+  -F "description=Hands-on session covering React and Node.js." \
+  -F 'speakers=[{"name":"Priya Sharma","title":"Backend Engineer"}]' \
+  -F 'agenda=["Introduction to React","Building REST APIs with Node.js"]' \
+  -F 'prerequisites=["Basic JavaScript knowledge"]' \
+  -F "gallery=@/path/to/photo1.jpg" \
+  -F "gallery=@/path/to/photo2.jpg"
+```
+
+</CodeGroup>
+
+---
+
+## PUT /api/v1/events/:id
+
+Update an existing event. Requires authentication and event upload access. Like `POST`, the request must be `multipart/form-data` if gallery files are being changed.
+
+All body fields are optional — only the fields you include will be updated.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the event to update.
+</ParamField>
+
+**Body fields** (all optional)
+
+<ParamField body="title" type="string">Event title.</ParamField>
+<ParamField body="date" type="string">Event date.</ParamField>
+<ParamField body="time" type="string">Event time.</ParamField>
+<ParamField body="location" type="string">Venue or location.</ParamField>
+<ParamField body="category" type="string">Event category.</ParamField>
+<ParamField body="description" type="string">Short description.</ParamField>
+<ParamField body="modalDescription" type="string">Extended detail description.</ParamField>
+<ParamField body="targetAudience" type="string">Intended audience text.</ParamField>
+<ParamField body="speakers" type="string">JSON-encoded array of `{name, title}` objects.</ParamField>
+<ParamField body="agenda" type="string">JSON-encoded array of agenda strings.</ParamField>
+<ParamField body="prerequisites" type="string">JSON-encoded array of prerequisite strings.</ParamField>
+
+**Gallery management fields**
+
+<ParamField body="galleryKeepUrls" type="string">
+  JSON-encoded array of existing Cloudinary URLs to keep. Any current gallery URL not included in this list is deleted from Cloudinary. If omitted, all existing URLs are kept.
+</ParamField>
+
+<ParamField body="gallery" type="file[]">
+  New files to add to the gallery. Appended after kept URLs unless `galleryOrder` is provided.
+</ParamField>
+
+<ParamField body="galleryOrder" type="string">
+  JSON-encoded array controlling the final gallery order. Each element is either an existing Cloudinary URL (to keep) or a token in the form `__new__N` where `N` is the zero-based index into the newly uploaded files. All kept URLs and all new files must appear exactly once; if the token list is invalid the server falls back to `[...keptUrls, ...newUrls]`.
+</ParamField>
+
+**Response — 200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Event updated successfully",
+  "data": { "...updated event object..." }
+}
+```
+
+<CodeGroup>
+
+```bash Update title and add a new gallery image
+curl -X PUT https://your-domain.com/api/v1/events/665f1a2b3c4d5e6f7a8b9c0d \
+  -H "Authorization: Bearer <token>" \
+  -F "title=Web Dev Workshop (Updated)" \
+  -F 'galleryKeepUrls=["https://res.cloudinary.com/demo/image/upload/gfg-events/existing.jpg"]' \
+  -F "gallery=@/path/to/new-photo.jpg" \
+  -F 'galleryOrder=["https://res.cloudinary.com/demo/image/upload/gfg-events/existing.jpg","__new__0"]'
+```
+
+</CodeGroup>
+
+---
+
+## DELETE /api/v1/events/:id
+
+Soft delete: schedules the event for deletion **10 days from now** by setting `scheduledDeleteAt`. The event remains in the database and is visible in the management view (`?manage=1`) until the window elapses.
+
+Requires authentication and event upload access.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the event.
+</ParamField>
+
+**Response — 200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Event scheduled for deletion in 10 days",
+  "data": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "scheduledDeleteAt": "2024-03-25T10:00:00.000Z",
+    "...other event fields..."
+  }
+}
+```
+
+<CodeGroup>
+
+```bash Schedule an event for deletion
+curl -X DELETE https://your-domain.com/api/v1/events/665f1a2b3c4d5e6f7a8b9c0d \
+  -H "Authorization: Bearer <token>"
+```
+
+</CodeGroup>
+
+---
+
+## PATCH /api/v1/events/:id/cancel-delete
+
+Cancel a scheduled deletion by clearing `scheduledDeleteAt` back to `null`. The event returns to the normal public listing.
+
+Requires authentication and event upload access.
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the event.
+</ParamField>
+
+**Response — 200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Deletion cancelled",
+  "data": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "scheduledDeleteAt": null,
+    "...other event fields..."
+  }
+}
+```
+
+<CodeGroup>
+
+```bash Cancel a scheduled deletion
+curl -X PATCH https://your-domain.com/api/v1/events/665f1a2b3c4d5e6f7a8b9c0d/cancel-delete \
+  -H "Authorization: Bearer <token>"
+```
+
+</CodeGroup>
+
+---
+
+## DELETE /api/v1/events/:id/force
+
+Permanently and immediately delete an event. All gallery images and videos are removed from Cloudinary before the database document is deleted. This action cannot be undone.
+
+Requires authentication, event upload access, **and** force-delete permission (the user's `accountType` must be in the force-delete allowlist).
+
+<Warning>
+This endpoint deletes the event and all its Cloudinary assets immediately. There is no recovery path.
+</Warning>
+
+**Path parameters**
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the event.
+</ParamField>
+
+**Response — 200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Event deleted permanently"
+}
+```
+
+<CodeGroup>
+
+```bash Force-delete an event
+curl -X DELETE https://your-domain.com/api/v1/events/665f1a2b3c4d5e6f7a8b9c0d/force \
+  -H "Authorization: Bearer <token>"
+```
+
+</CodeGroup>
+
+---
+
+## POST /api/v1/events/upcoming
+
+Create a new upcoming event. Request must be `multipart/form-data` if a poster image is included.
+
+Requires authentication and event upload access.
+
+**Body fields**
+
+<ParamField body="title" type="string" required>
+  Event title.
+</ParamField>
+
+<ParamField body="date" type="string" required>
+  Event date in any format parseable by JavaScript `new Date()` (e.g. `"2024-04-20"`).
+</ParamField>
+
+<ParamField body="description" type="string">
+  Event description.
+</ParamField>
+
+<ParamField body="location" type="string">
+  Venue or location name.
+</ParamField>
+
+<ParamField body="time" type="string">
+  Event time (e.g. `"2:00 PM"`).
+</ParamField>
+
+<ParamField body="targetAudience" type="string">
+  Intended audience.
+</ParamField>
+
+<ParamField body="otherLinks" type="string">
+  JSON-encoded array of link objects: `[{"label": "Registration", "url": "https://..."}]`.
+</ParamField>
+
+<ParamField body="otherDocs" type="string">
+  JSON-encoded or comma-separated document URLs.
+</ParamField>
+
+<ParamField body="faqs" type="string">
+  JSON-encoded array of FAQ objects: `[{"question": "...", "answer": "..."}]`. Empty or whitespace-only entries are silently discarded.
+</ParamField>
+
+<ParamField body="poster" type="file">
+  Poster image uploaded to Cloudinary under `gfg-events/upcoming/` (50 MB limit).
+</ParamField>
+
+**Response — 201 Created**
+
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "665f1a2b3c4d5e6f7a8b9c0e",
+    "title": "DSA Bootcamp",
+    "date": "2024-04-20T00:00:00.000Z",
+    "description": "Intensive 3-day bootcamp on data structures and algorithms.",
+    "poster": "https://res.cloudinary.com/demo/image/upload/gfg-events/upcoming/poster.jpg",
+    "location": "Lab 301",
+    "time": "9:00 AM",
+    "targetAudience": "All years",
+    "otherLinks": "[{\"label\":\"Register\",\"url\":\"https://forms.gle/abc\"}]",
+    "otherDocs": "",
+    "faqs": [{ "question": "Is it free?", "answer": "Yes, registration is free." }],
+    "removedFromListAt": null,
+    "createdAt": "2024-04-01T08:00:00.000Z",
+    "updatedAt": "2024-04-01T08:00:00.000Z"
+  }
+}
+```
+
+<CodeGroup>
+
+```bash Create an upcoming event with a poster
+curl -X POST https://your-domain.com/api/v1/events/upcoming \
+  -H "Authorization: Bearer <token>" \
+  -F "title=DSA Bootcamp" \
+  -F "date=2024-04-20" \
+  -F "description=Intensive 3-day bootcamp on data structures and algorithms." \
+  -F "location=Lab 301" \
+  -F "time=9:00 AM" \
+  -F 'faqs=[{"question":"Is it free?","answer":"Yes, registration is free."}]' \
+  -F "poster=@/path/to/poster.jpg"
+```
+
+</CodeGroup>
+
+---
+
+## GET /api/v1/events/upcoming
+
+List upcoming events that are still in the future (today or later) and have not been removed from the list. Past-dated events are automatically moved to a 30-day retention window on this call.
+
+No authentication required.
+
+**Response — 200 OK**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "665f1a2b3c4d5e6f7a8b9c0e",
+      "title": "DSA Bootcamp",
+      "date": "2024-04-20T00:00:00.000Z",
+      "description": "Intensive 3-day bootcamp.",
+      "poster": "https://res.cloudinary.com/demo/image/upload/gfg-events/upcoming/poster.jpg",
+      "location": "Lab 301",
+      "time": "9:00 AM",
+      "targetAudience": "All years",
+      "otherLinks": "",
+      "otherDocs": "",
+      "faqs": [],
+      "removedFromListAt": null,
+      "createdAt": "2024-04-01T08:00:00.000Z",
+      "updatedAt": "2024-04-01T08:00:00.000Z"
+    }
+  ]
+}
+```
+
+Results are sorted by `date` ascending (soonest first).
+
+<CodeGroup>
+
+```bash List upcoming events
+curl https://your-domain.com/api/v1/events/upcoming
+```
+
+</CodeGroup>
